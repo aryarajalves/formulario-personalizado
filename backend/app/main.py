@@ -56,36 +56,97 @@ def init_superadmin():
     finally:
         db.close()
 
+def run_startup_migrations(target_engine):
+    """Executa migrações idempotentes no startup para garantir compatibilidade com bancos existentes."""
+    from sqlalchemy import text
+
+    is_pg = target_engine.dialect.name == "postgresql"
+    pg_statements = [
+        "ALTER TABLE forms ADD COLUMN IF NOT EXISTS webhook_url VARCHAR;",
+        "ALTER TABLE forms ADD COLUMN IF NOT EXISTS google_calendar_connected BOOLEAN DEFAULT FALSE;",
+        "ALTER TABLE forms ADD COLUMN IF NOT EXISTS google_calendar_email VARCHAR;",
+        "ALTER TABLE forms ADD COLUMN IF NOT EXISTS google_calendar_access_token VARCHAR;",
+        "ALTER TABLE forms ADD COLUMN IF NOT EXISTS google_calendar_refresh_token VARCHAR;",
+        "ALTER TABLE forms ADD COLUMN IF NOT EXISTS google_calendar_token_expiry TIMESTAMP;",
+        "ALTER TABLE forms ADD COLUMN IF NOT EXISTS welcome_screen JSON DEFAULT '{}'::json;",
+        "ALTER TABLE forms ADD COLUMN IF NOT EXISTS ending_screens JSON DEFAULT '[]'::json;",
+        "ALTER TABLE forms ADD COLUMN IF NOT EXISTS flows JSON DEFAULT '[]'::json;",
+        "ALTER TABLE forms ADD COLUMN IF NOT EXISTS theme JSON DEFAULT '{}'::json;",
+        "ALTER TABLE forms ADD COLUMN IF NOT EXISTS google_calendar_settings JSON DEFAULT '{}'::json;",
+        "ALTER TABLE form_responses ADD COLUMN IF NOT EXISTS status VARCHAR DEFAULT 'CONCLUIDO';",
+        "ALTER TABLE form_responses ADD COLUMN IF NOT EXISTS completion_percent DOUBLE PRECISION DEFAULT 100.0;",
+        "ALTER TABLE form_responses ADD COLUMN IF NOT EXISTS google_calendar_event_id VARCHAR(255);",
+        "ALTER TABLE users ADD COLUMN IF NOT EXISTS whatsapp VARCHAR(30);",
+        "ALTER TABLE invites ADD COLUMN IF NOT EXISTS used_by_email VARCHAR;",
+        "CREATE INDEX IF NOT EXISTS idx_form_responses_form_status ON form_responses (form_id, status);",
+        "CREATE INDEX IF NOT EXISTS idx_form_responses_form_created ON form_responses (form_id, created_at);",
+    ]
+    sqlite_columns = {
+        "forms": [
+            ("webhook_url", "VARCHAR"),
+            ("google_calendar_connected", "BOOLEAN DEFAULT 0"),
+            ("google_calendar_email", "VARCHAR"),
+            ("google_calendar_access_token", "VARCHAR"),
+            ("google_calendar_refresh_token", "VARCHAR"),
+            ("google_calendar_token_expiry", "DATETIME"),
+            ("welcome_screen", "JSON DEFAULT '{}'"),
+            ("ending_screens", "JSON DEFAULT '[]'"),
+            ("flows", "JSON DEFAULT '[]'"),
+            ("theme", "JSON DEFAULT '{}'"),
+            ("google_calendar_settings", "JSON DEFAULT '{}'"),
+        ],
+        "form_responses": [
+            ("status", "VARCHAR DEFAULT 'CONCLUIDO'"),
+            ("completion_percent", "FLOAT DEFAULT 100.0"),
+            ("google_calendar_event_id", "VARCHAR(255)"),
+        ],
+        "users": [("whatsapp", "VARCHAR(30)")],
+        "invites": [("used_by_email", "VARCHAR")],
+    }
+
+    with target_engine.connect() as conn:
+        if is_pg:
+            for stmt in pg_statements:
+                try:
+                    conn.execute(text(stmt))
+                    conn.commit()
+                except Exception as exc:
+                    conn.rollback()
+                    logger.warning(f"Migração startup ignorada ({stmt[:60]}...): {exc}")
+        else:
+            for table_name, columns in sqlite_columns.items():
+                try:
+                    existing = {
+                        row[1]
+                        for row in conn.execute(text(f"PRAGMA table_info({table_name})")).fetchall()
+                    }
+                    if not existing:
+                        continue
+                    for col_name, col_def in columns:
+                        if col_name not in existing:
+                            conn.execute(text(f"ALTER TABLE {table_name} ADD COLUMN {col_name} {col_def};"))
+                    conn.commit()
+                except Exception as exc:
+                    conn.rollback()
+                    logger.warning(f"Migração startup SQLite ignorada na tabela {table_name}: {exc}")
+            for idx_stmt in (
+                "CREATE INDEX IF NOT EXISTS idx_form_responses_form_status ON form_responses (form_id, status);",
+                "CREATE INDEX IF NOT EXISTS idx_form_responses_form_created ON form_responses (form_id, created_at);",
+            ):
+                try:
+                    conn.execute(text(idx_stmt))
+                    conn.commit()
+                except Exception as exc:
+                    conn.rollback()
+                    logger.warning(f"Índice startup ignorado: {exc}")
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     # Create tables
     Base.metadata.create_all(bind=engine)
     # Ensure columns and performance indexes exist on already created tables
-    with engine.connect() as conn:
-        from sqlalchemy import text
-        try:
-            if engine.dialect.name == "postgresql":
-                conn.execute(text("ALTER TABLE forms ADD COLUMN IF NOT EXISTS flows JSON DEFAULT '[]'::json;"))
-                conn.execute(text("ALTER TABLE forms ADD COLUMN IF NOT EXISTS google_calendar_settings JSON DEFAULT '{}'::json;"))
-                conn.execute(text("ALTER TABLE users ADD COLUMN IF NOT EXISTS whatsapp VARCHAR(30);"))
-            else:
-                try:
-                    conn.execute(text("ALTER TABLE forms ADD COLUMN flows JSON DEFAULT '[]';"))
-                except Exception:
-                    pass
-                try:
-                    conn.execute(text("ALTER TABLE forms ADD COLUMN google_calendar_settings JSON DEFAULT '{}';"))
-                except Exception:
-                    pass
-                cols = [row[1] for row in conn.execute(text("PRAGMA table_info(users)")).fetchall()]
-                if "whatsapp" not in cols:
-                    conn.execute(text("ALTER TABLE users ADD COLUMN whatsapp VARCHAR(30);"))
-            conn.execute(text("ALTER TABLE invites ADD COLUMN IF NOT EXISTS used_by_email VARCHAR;"))
-            conn.execute(text("CREATE INDEX IF NOT EXISTS idx_form_responses_form_status ON form_responses (form_id, status);"))
-            conn.execute(text("CREATE INDEX IF NOT EXISTS idx_form_responses_form_created ON form_responses (form_id, created_at);"))
-            conn.commit()
-        except Exception:
-            pass
+    run_startup_migrations(engine)
     # Seed initial superadmin from env
     init_superadmin()
     # Inicializa agendador de backup automático em background

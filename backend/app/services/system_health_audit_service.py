@@ -168,13 +168,32 @@ def _check_integrations(db: Session, issues: List[Dict[str, Any]]) -> List[Dict[
             "detail": str(exc),
         })
 
-    # 2. Storage Backblaze B2 / S3 (Backups)
-    b2_configured = all([
-        bool((os.getenv("B2_ENDPOINT_URL") or "").strip()),
-        bool((os.getenv("B2_BUCKET_NAME") or "").strip()),
-        bool((os.getenv("B2_KEY_ID") or "").strip()),
-        bool((os.getenv("B2_APPLICATION_KEY") or "").strip()),
-    ])
+    # 2. Storage Backblaze B2 / S3 (Backups) — aceita BACKBLAZE_* (produção) e B2_* (settings/.env)
+    b2_endpoint = (
+        os.getenv("BACKBLAZE_ENDPOINT_URL")
+        or os.getenv("B2_ENDPOINT_URL")
+        or getattr(settings, "B2_ENDPOINT_URL", None)
+        or ""
+    ).strip()
+    b2_bucket = (
+        os.getenv("BACKBLAZE_BUCKET_NAME")
+        or os.getenv("B2_BUCKET_NAME")
+        or getattr(settings, "B2_BUCKET_NAME", None)
+        or ""
+    ).strip()
+    b2_key_id = (
+        os.getenv("BACKBLAZE_KEY_ID")
+        or os.getenv("B2_KEY_ID")
+        or getattr(settings, "B2_KEY_ID", None)
+        or ""
+    ).strip()
+    b2_app_key = (
+        os.getenv("BACKBLAZE_APPLICATION_KEY")
+        or os.getenv("B2_APPLICATION_KEY")
+        or getattr(settings, "B2_APPLICATION_KEY", None)
+        or ""
+    ).strip()
+    b2_configured = all([b2_endpoint, b2_bucket, b2_key_id, b2_app_key])
     last_backup = db.query(BackupHistory).order_by(BackupHistory.created_at.desc(), BackupHistory.id.desc()).first()
     if not b2_configured:
         integrations.append({
@@ -187,7 +206,7 @@ def _check_integrations(db: Session, issues: List[Dict[str, Any]]) -> List[Dict[
             "category": "Integração",
             "section": "Backup Automático (S3/B2)",
             "message": "Credenciais do Backblaze B2/S3 não estão completas no .env.",
-            "recommendation": "Configure B2_ENDPOINT_URL, B2_BUCKET_NAME, B2_KEY_ID e B2_APPLICATION_KEY para backups na nuvem.",
+            "recommendation": "Configure BACKBLAZE_ENDPOINT_URL, BACKBLAZE_BUCKET_NAME, BACKBLAZE_KEY_ID e BACKBLAZE_APPLICATION_KEY para backups na nuvem.",
         })
     elif last_backup and last_backup.status == "failed":
         integrations.append({

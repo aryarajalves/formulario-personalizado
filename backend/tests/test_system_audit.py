@@ -106,3 +106,43 @@ def test_system_audit_forbidden_for_regular_user():
 
     assert client.post("/api/v1/system-audit/run", headers=user_headers).status_code == 403
     assert client.get("/api/v1/system-audit/history", headers=user_headers).status_code == 403
+
+
+def test_audit_recognizes_backblaze_env_vars(monkeypatch):
+    headers = _get_superadmin_headers()
+    monkeypatch.setenv("BACKBLAZE_ENDPOINT_URL", "https://s3.us-west-004.backblazeb2.com")
+    monkeypatch.setenv("BACKBLAZE_BUCKET_NAME", "bucket-teste")
+    monkeypatch.setenv("BACKBLAZE_KEY_ID", "key-id-teste")
+    monkeypatch.setenv("BACKBLAZE_APPLICATION_KEY", "app-key-teste")
+
+    res = client.post("/api/v1/system-audit/run", headers=headers)
+    assert res.status_code == 201, res.text
+    integrations = res.json()["perf_metrics_json"]["integrations"]
+    b2 = next(item for item in integrations if "Backblaze" in item["name"])
+    assert b2["status"] == "ok"
+
+
+def test_startup_migrations_adds_missing_google_calendar_event_id_column():
+    from sqlalchemy import create_engine, text
+    from app.main import run_startup_migrations
+
+    temp_engine = create_engine("sqlite:///:memory:")
+    with temp_engine.connect() as conn:
+        conn.execute(text("""
+            CREATE TABLE form_responses (
+                id INTEGER PRIMARY KEY,
+                form_id INTEGER NOT NULL,
+                contact_name VARCHAR,
+                answers JSON,
+                created_at DATETIME
+            );
+        """))
+        conn.commit()
+
+    run_startup_migrations(temp_engine)
+
+    with temp_engine.connect() as conn:
+        cols = {row[1] for row in conn.execute(text("PRAGMA table_info(form_responses)")).fetchall()}
+    assert "google_calendar_event_id" in cols
+    assert "status" in cols
+    assert "completion_percent" in cols
