@@ -110,9 +110,8 @@ export default function PublicFormRespondent({ slug }) {
       .map(q => {
         let val = answers[q.id] || '';
         if (q.type === 'phone' && val) {
-          if (!val.startsWith('+')) {
-            val = `${selectedDdi} ${val.trim()}`;
-          }
+          const compactVal = val.trim().replace(/\s+/g, '');
+          val = compactVal.startsWith('+') ? compactVal : `${selectedDdi}${compactVal}`;
         }
         return {
           question_id: q.id,
@@ -159,9 +158,8 @@ export default function PublicFormRespondent({ slug }) {
       const formattedAnswers = questions.map(q => {
         let val = answers[q.id] || '';
         if (q.type === 'phone' && val) {
-          if (!val.startsWith('+')) {
-            val = `${selectedDdi} ${val.trim()}`;
-          }
+          const compactVal = val.trim().replace(/\s+/g, '');
+          val = compactVal.startsWith('+') ? compactVal : `${selectedDdi}${compactVal}`;
         }
         return {
           question_id: q.id,

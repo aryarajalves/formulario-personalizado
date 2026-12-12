@@ -11,6 +11,7 @@ from app.models.form import Form, FormResponseData, ScheduledWebhook
 from app.models.user import User
 from app.core.formatters import format_answer_for_display
 from app.core import database
+from app.core.ws_manager import ws_manager
 
 ISO_DATETIME_REGEX = re.compile(r"^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})")
 
@@ -526,6 +527,7 @@ def process_calendar_booking_for_submission(
                 if resp_rec:
                     resp_rec.google_calendar_event_id = created_event.get("id")
                     db.commit()
+                    ws_manager.notify_form_event(form_id, "bookings_updated", {"response_id": response_id})
             except Exception as save_err:
                 logger.error(f"[GOOGLE CALENDAR EVENT] Erro ao salvar event_id na resposta: {save_err}")
     finally:

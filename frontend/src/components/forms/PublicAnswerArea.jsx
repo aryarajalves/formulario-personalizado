@@ -1,8 +1,8 @@
 import React from 'react';
-import { ChevronDown, Image as ImageIcon } from 'lucide-react';
-import { COUNTRY_CODES } from '../../constants/countryCodes';
+import { Image as ImageIcon } from 'lucide-react';
 import { normalizeQuestionOptions } from '../../utils/logicJump';
 import InteractiveBookingCalendar from './calendar/InteractiveBookingCalendar';
+import CountryCodeDropdown from './CountryCodeDropdown';
 import './PublicAnswerArea.css';
 
 export default function PublicAnswerArea({
@@ -153,24 +153,10 @@ export default function PublicAnswerArea({
         />
       )}
 
-      {/* Telefone com Dropdown de DDI */}
+      {/* Telefone com Dropdown Pesquisável de DDI */}
       {currentQ.type === 'phone' && (
         <div className="public-phone-input-wrapper">
-          <div className="public-ddi-select-box">
-            <select
-              value={selectedDdi}
-              onChange={(e) => setSelectedDdi(e.target.value)}
-              className="public-ddi-select"
-              data-testid="ddi-select"
-            >
-              {COUNTRY_CODES.map((c) => (
-                <option key={c.code} value={c.code}>
-                  {c.flag} {c.code} ({c.name})
-                </option>
-              ))}
-            </select>
-            <ChevronDown size={14} className="ddi-arrow-icon" />
-          </div>
+          <CountryCodeDropdown value={selectedDdi} onChange={setSelectedDdi} />
           <input
             type="tel"
             value={currentAnswer || ''}

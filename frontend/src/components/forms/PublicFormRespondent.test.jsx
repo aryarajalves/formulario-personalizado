@@ -118,7 +118,7 @@ describe('PublicFormRespondent Component', () => {
         expect.stringContaining('/submit'),
         expect.objectContaining({
           method: 'POST',
-          body: expect.stringContaining('+55 11988887777')
+          body: expect.stringContaining('+5511988887777')
         })
       );
     });

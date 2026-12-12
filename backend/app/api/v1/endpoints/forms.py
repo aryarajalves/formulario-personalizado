@@ -18,6 +18,7 @@ from app.schemas.form import FormCreate, FormResponse, FormUpdate, FormExportRes
 from app.core.logger import logger
 from app.core.config import settings
 from app.core.rate_limiter import rate_limiter
+from app.core.ws_manager import ws_manager
 from app.core.public_form_cache import (
     build_public_form_payload,
     get_cached_public_form,
@@ -790,6 +791,7 @@ def submit_public_form(
     except Exception as rem_err:
         logger.error(f"Erro ao agendar lembretes de reunião para o form {form.id}: {rem_err}")
 
+    ws_manager.notify_form_event(form.id, "bookings_updated", {"response_id": response_record.id})
     return {"success": True, "message": "Respostas enviadas com sucesso!", "id": response_record.id}
 
 @router.get("/{form_id}/responses")

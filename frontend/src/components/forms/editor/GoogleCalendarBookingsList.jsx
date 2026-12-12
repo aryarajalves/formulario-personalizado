@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { 
   CalendarCheck2, 
   RotateCw, 
@@ -28,35 +28,50 @@ export default function GoogleCalendarBookingsList({
   const [loading, setLoading] = useState(true);
   const [bookingToDelete, setBookingToDelete] = useState(null);
   const [deleting, setDeleting] = useState(false);
+  const [sortOrder, setSortOrder] = useState('recent');
+  const [wsStatus, setWsStatus] = useState('connecting'); // 'connected' | 'connecting' | 'disconnected'
   const pageSize = 20;
+  const pageRef = useRef(1);
+  const sortRef = useRef('recent');
   const { addToast } = useToast();
 
-  const fetchBookings = async (targetPage = page) => {
+  const fetchBookings = useCallback(async (targetPage = pageRef.current, { silent = false, sort = sortRef.current } = {}) => {
     if (!formId) return;
     try {
-      setLoading(true);
+      if (!silent) {
+        setLoading(true);
+      }
       const token = localStorage.getItem('auth_token');
-      const res = await fetch(`/api/v1/forms/${formId}/integrations/google-calendar/bookings?page=${targetPage}&limit=${pageSize}`, {
-        headers: {
-          Authorization: `Bearer ${token}`
+      const res = await fetch(
+        `/api/v1/forms/${formId}/integrations/google-calendar/bookings?page=${targetPage}&limit=${pageSize}&sort=${encodeURIComponent(sort)}`,
+        {
+          headers: {
+            Authorization: `Bearer ${token}`
+          }
         }
-      });
+      );
 
       if (!res.ok) {
         throw new Error('Não foi possível carregar a lista de agendamentos.');
       }
 
       const data = await res.json();
+      const resolvedPage = data.page || targetPage;
+      pageRef.current = resolvedPage;
       setBookings(data.bookings || []);
       setTotal(data.total || 0);
       setTotalPages(data.total_pages || 1);
-      setPage(data.page || targetPage);
+      setPage(resolvedPage);
     } catch (err) {
-      addToast(err.message || 'Erro ao carregar agendamentos.', 'error');
+      if (!silent) {
+        addToast(err.message || 'Erro ao carregar agendamentos.', 'error');
+      }
     } finally {
-      setLoading(false);
+      if (!silent) {
+        setLoading(false);
+      }
     }
-  };
+  }, [formId, addToast]);
 
   const handleConfirmDelete = async () => {
     if (!bookingToDelete) return;
@@ -86,13 +101,107 @@ export default function GoogleCalendarBookingsList({
   };
 
   useEffect(() => {
+    pageRef.current = 1;
     setPage(1);
     fetchBookings(1);
-  }, [formId]);
+  }, [formId, fetchBookings]);
+
+  // Conexão WebSocket para atualização instantânea de novos agendamentos/exclusões
+  useEffect(() => {
+    if (!formId || typeof WebSocket === 'undefined') return undefined;
+    const token = localStorage.getItem('auth_token');
+    if (!token) return undefined;
+
+    let socket = null;
+    let reconnectTimer = null;
+    let pingTimer = null;
+    let isUnmounted = false;
+    let attempt = 0;
+
+    const connect = () => {
+      if (isUnmounted) return;
+      setWsStatus('connecting');
+      const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+      const wsUrl = `${protocol}//${window.location.host}/api/v1/forms/${formId}/ws?token=${encodeURIComponent(token)}`;
+
+      try {
+        socket = new WebSocket(wsUrl);
+      } catch {
+        setWsStatus('disconnected');
+        return;
+      }
+
+      socket.onopen = () => {
+        if (isUnmounted) return;
+        attempt = 0;
+        setWsStatus('connected');
+        pingTimer = setInterval(() => {
+          if (socket && socket.readyState === WebSocket.OPEN) {
+            socket.send('ping');
+          }
+        }, 25000);
+      };
+
+      socket.onmessage = (event) => {
+        if (isUnmounted || event.data === 'pong') return;
+        try {
+          const payload = JSON.parse(event.data);
+          if (payload?.type === 'bookings_updated') {
+            fetchBookings(pageRef.current, { silent: true });
+          }
+        } catch {
+          // Ignora mensagens não-JSON
+        }
+      };
+
+      socket.onclose = () => {
+        if (pingTimer) {
+          clearInterval(pingTimer);
+          pingTimer = null;
+        }
+        if (isUnmounted) return;
+        setWsStatus('disconnected');
+        const delay = Math.min(2000 * Math.pow(2, attempt), 15000);
+        attempt += 1;
+        reconnectTimer = setTimeout(connect, delay);
+      };
+
+      socket.onerror = () => {
+        if (socket && socket.readyState === WebSocket.OPEN) {
+          socket.close();
+        }
+      };
+    };
+
+    connect();
+
+    const handleSortChange = (nextSort) => {
+    sortRef.current = nextSort;
+    setSortOrder(nextSort);
+    pageRef.current = 1;
+    setPage(1);
+    fetchBookings(1, { sort: nextSort });
+  };
+
+  return () => {
+      isUnmounted = true;
+      if (pingTimer) clearInterval(pingTimer);
+      if (reconnectTimer) clearTimeout(reconnectTimer);
+      if (socket) socket.close();
+    };
+  }, [formId, fetchBookings]);
 
   const handlePageChange = (newPage) => {
     if (newPage < 1 || newPage > totalPages || newPage === page || loading) return;
     fetchBookings(newPage);
+  };
+
+  const handleSortChange = (nextSort) => {
+    sortRef.current = nextSort;
+    setSortOrder(nextSort);
+    pageRef.current = 1;
+    setPage(1);
+    fetchBookings(1, { sort: nextSort });
   };
 
   return (
@@ -112,21 +221,45 @@ export default function GoogleCalendarBookingsList({
           </p>
         </div>
 
-        <button
-          type="button"
-          className="bookings-refresh-btn"
-          onClick={() => fetchBookings(page)}
-          disabled={loading}
-          data-testid="refresh-bookings-btn"
-          title="Recarregar lista de agendamentos"
-        >
-          {loading ? (
-            <Loader2 size={14} className="spinner-icon" />
-          ) : (
-            <RotateCw size={14} />
-          )}
-          <span>{loading ? 'Atualizando...' : 'Atualizar'}</span>
-        </button>
+        <div className="bookings-header-actions">
+          <span
+            className={`bookings-ws-pill status-${wsStatus}`}
+            data-testid="bookings-ws-status"
+            title={
+              wsStatus === 'connected'
+                ? 'Conectado via WebSocket: atualizações em tempo real'
+                : 'Reconectando WebSocket para atualizações em tempo real'
+            }
+          >
+            <span className="bookings-ws-dot" />
+            {wsStatus === 'connected' ? 'Ao vivo' : 'Conectando...'}
+          </span>
+          <select
+            className="bookings-sort-select"
+            value={sortOrder}
+            onChange={(e) => handleSortChange(e.target.value)}
+            aria-label="Ordenar agendamentos"
+            data-testid="bookings-sort-select"
+          >
+            <option value="recent">Últimos agendados</option>
+            <option value="upcoming">Mais próximos</option>
+          </select>
+          <button
+            type="button"
+            className="bookings-refresh-btn"
+            onClick={() => fetchBookings(page)}
+            disabled={loading}
+            data-testid="refresh-bookings-btn"
+            title="Recarregar lista de agendamentos"
+          >
+            {loading ? (
+              <Loader2 size={14} className="spinner-icon" />
+            ) : (
+              <RotateCw size={14} />
+            )}
+            <span>{loading ? 'Atualizando...' : 'Atualizar'}</span>
+          </button>
+        </div>
       </div>
 
       {/* Conteúdo / Estados */}
@@ -197,7 +330,7 @@ export default function GoogleCalendarBookingsList({
                     {b.contact_phone ? (
                       <div className="cell-with-icon">
                         <Phone size={13} className="text-muted" />
-                        <span>{b.contact_phone}</span>
+                        <span>{String(b.contact_phone).replace(/\s+/g, '')}</span>
                       </div>
                     ) : (
                       <span className="text-muted">—</span>

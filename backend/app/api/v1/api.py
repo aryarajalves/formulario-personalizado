@@ -11,6 +11,7 @@ from app.api.v1.endpoints import (
     branding,
     mcp,
     http_errors,
+    ws,
 )
 
 api_router = APIRouter()
@@ -25,3 +26,4 @@ api_router.include_router(system_audit.router)
 api_router.include_router(branding.router)
 api_router.include_router(mcp.router)
 api_router.include_router(http_errors.router)
+api_router.include_router(ws.router)

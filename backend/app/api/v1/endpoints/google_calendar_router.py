@@ -14,17 +14,42 @@ from app.models.form import Form, FormResponseData, ScheduledWebhook, WebhookDel
 from app.core.formatters import format_answer_for_display
 from app.core.ssrf import is_ssrf_safe_url
 from app.core.logger import logger
+from app.core.ws_manager import ws_manager
 import httpx
 
 router = APIRouter(prefix="/forms", tags=["google-calendar"])
 
 ISO_DATETIME_REGEX = re.compile(r"^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})")
+BRASILIA_TZ = ZoneInfo("America/Sao_Paulo")
+
+
+def _compact_phone_ddi(phone: Optional[str]) -> str:
+    """Remove espaços entre o DDI e o número (ex.: '+55 85988146141' -> '+5585988146141')."""
+    if not phone:
+        return ""
+    return re.sub(r"\s+", "", str(phone).strip())
+
+
+def _parse_booking_datetime_brt(iso_str: str) -> Optional[datetime]:
+    """Converte string ISO do agendamento em datetime timezone-aware (America/Sao_Paulo)."""
+    if not iso_str:
+        return None
+    try:
+        cleaned = iso_str.strip().replace("Z", "+00:00")
+        dt = datetime.fromisoformat(cleaned)
+        if dt.tzinfo is None:
+            return dt.replace(tzinfo=BRASILIA_TZ)
+        return dt.astimezone(BRASILIA_TZ)
+    except Exception:
+        return None
+
 
 @router.get("/{form_id}/integrations/google-calendar/bookings")
 def get_form_calendar_bookings(
     form_id: int,
     page: int = Query(1, ge=1, description="Número da página"),
     limit: int = Query(20, ge=1, le=100, description="Quantidade de itens por página"),
+    sort: str = Query("recent", description="Ordenação: recent (últimos agendados) ou upcoming (mais próximos)"),
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ) -> Dict[str, Any]:
@@ -43,7 +68,7 @@ def get_form_calendar_bookings(
     responses = (
         db.query(FormResponseData)
         .filter(FormResponseData.form_id == form_id)
-        .order_by(FormResponseData.created_at.desc())
+        .order_by(FormResponseData.created_at.desc(), FormResponseData.id.desc())
         .all()
     )
 
@@ -68,7 +93,7 @@ def get_form_calendar_bookings(
                     "response_id": r.id,
                     "contact_name": r.contact_name or "Anônimo",
                     "contact_email": r.contact_email or "",
-                    "contact_phone": r.contact_phone or "",
+                    "contact_phone": _compact_phone_ddi(r.contact_phone),
                     "question_title": q_title,
                     "scheduled_iso": str_val,
                     "formatted_datetime": formatted_dt,
@@ -76,6 +101,19 @@ def get_form_calendar_bookings(
                     "submitted_at": r.created_at.isoformat() if r.created_at else None,
                     "google_calendar_connected": bool(form.google_calendar_connected)
                 })
+
+    if sort == "upcoming":
+        now_brt = datetime.now(BRASILIA_TZ)
+
+        def _upcoming_sort_key(item: Dict[str, Any]):
+            dt = _parse_booking_datetime_brt(item.get("scheduled_iso", ""))
+            if dt is None:
+                return (2, 0.0, item["response_id"])
+            if dt >= now_brt:
+                return (0, dt.timestamp(), item["response_id"])
+            return (1, -dt.timestamp(), item["response_id"])
+
+        bookings.sort(key=_upcoming_sort_key)
 
     total = len(bookings)
     total_pages = max(1, math.ceil(total / limit)) if total > 0 else 1
@@ -91,6 +129,7 @@ def get_form_calendar_bookings(
         "total": total,
         "page": page,
         "limit": limit,
+        "sort": sort,
         "total_pages": total_pages,
         "bookings": paginated_bookings
     }
@@ -578,6 +617,7 @@ def delete_calendar_booking(
         form.responses_count -= 1
 
     db.commit()
+    ws_manager.notify_form_event(form_id, "bookings_updated", {"deleted_response_id": response_id})
 
     return {
         "success": True,

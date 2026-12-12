@@ -1,3 +1,4 @@
+import asyncio
 import secrets
 from contextlib import asynccontextmanager
 from fastapi import FastAPI, Depends, HTTPException, status, Request
@@ -20,6 +21,7 @@ from app.models.branding import BrandingSettings
 from app.models.mcp_token import McpToken
 from app.models.http_error import HttpErrorLog
 from app.core.http_error_middleware import http_error_capture_middleware
+from app.core.ws_manager import ws_manager
 from app.api.v1.api import api_router
 from app.api.v1.endpoints.mcp import mcp_server_router
 from app.services.scheduler import setup_scheduler, scheduler
@@ -143,6 +145,7 @@ def run_startup_migrations(target_engine):
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    ws_manager.set_event_loop(asyncio.get_running_loop())
     # Create tables
     Base.metadata.create_all(bind=engine)
     # Ensure columns and performance indexes exist on already created tables

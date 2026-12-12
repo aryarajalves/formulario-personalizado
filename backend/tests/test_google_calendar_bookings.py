@@ -60,7 +60,7 @@ def test_get_calendar_bookings_flow():
     booking = data["bookings"][0]
     assert booking["contact_name"] == "Aryaraj Alves Fernandes"
     assert booking["contact_email"] == "aryaraj@gmail.com"
-    assert booking["contact_phone"] == "+55 85988146141"
+    assert booking["contact_phone"] == "+5585988146141"
     assert booking["scheduled_iso"] == "2026-10-23T13:00:00-03:00"
     assert booking["formatted_datetime"] == "23/10/26 13:00"
 
