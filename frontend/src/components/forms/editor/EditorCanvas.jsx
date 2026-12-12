@@ -15,6 +15,7 @@ import {
   AlertCircle
 } from 'lucide-react';
 import { normalizeQuestionOptions, getQuestionDisplayTag } from '../../../utils/logicJump';
+import { buildFormThemeStyles } from '../../../utils/formThemeUtils';
 import './ChoicePreview.css';
 
 export default function EditorCanvas({
@@ -34,6 +35,8 @@ export default function EditorCanvas({
   handleUpdateCurrentQuestion,
   handleSaveForm
 }) {
+  const canvasThemeStyles = buildFormThemeStyles(form?.theme);
+
   return (
     <main className="editor-center-canvas">
       <div className="device-switcher-bar">
@@ -59,10 +62,7 @@ export default function EditorCanvas({
 
       <div 
         className={`canvas-screen-mockup view-${deviceView}`}
-        style={{
-          background: form?.theme?.backgroundColor || '#111827',
-          color: form?.theme?.textColor || '#ffffff'
-        }}
+        style={canvasThemeStyles}
         data-testid="canvas-mockup"
       >
         <div className="mockup-window-header">

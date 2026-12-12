@@ -6,12 +6,18 @@ import Login from './components/Login';
 import UserManagement from './components/UserManagement';
 import AutomatedBackup from './components/AutomatedBackup';
 import LogManagement from './components/LogManagement';
+import { InfrastructureDashboard } from './components/infrastructure';
+import { SystemAuditDashboard } from './components/system-audit';
+import { HttpErrorsDashboard } from './components/http-errors';
+import { SettingsPage } from './components/settings';
+import { HelpCenterPage } from './components/help-center';
 import Register from './components/Register';
 import ResetPassword from './components/ResetPassword';
 import LogoutConfirmModal from './components/LogoutConfirmModal';
 import FormsManagement from './components/forms/FormsManagement';
 import PublicFormRespondent from './components/forms/PublicFormRespondent';
 import { useToast } from './context/ToastContext';
+import { useBranding } from './context/BrandingContext';
 import { AUTH_EXPIRED_EVENT } from './services/authInterceptor';
 
 function App() {
@@ -25,6 +31,7 @@ function App() {
   });
   const [pathname, setPathname] = useState(window.location.pathname);
   const { addToast } = useToast();
+  const { branding } = useBranding();
 
   const handleSelectTab = (tabId) => {
     setActiveTab(tabId);
@@ -115,6 +122,8 @@ function App() {
 
   // Se autenticado, exibe a tela inicial com a Sidebar e as funcionalidades
   const isSuperAdmin = user?.role === 'superadmin';
+  const isAdmin = user?.role === 'admin';
+  const canManageSettings = isSuperAdmin || isAdmin;
 
   return (
     <div className="app-container">
@@ -154,12 +163,20 @@ function App() {
               <Menu size={22} />
             </button>
             <div className="mobile-header-brand">
-              <div className="mobile-logo-icon">
-                <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor">
-                  <path d="M8 5v14l11-7z" />
-                </svg>
-              </div>
-              <span className="mobile-brand-title">Formulario</span>
+              {branding?.logo_url ? (
+                <img
+                  src={branding.logo_url}
+                  alt={branding.app_name || 'Formulario'}
+                  style={{ width: 24, height: 24, borderRadius: 6, objectFit: 'contain' }}
+                />
+              ) : (
+                <div className="mobile-logo-icon">
+                  <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor">
+                    <path d="M8 5v14l11-7z" />
+                  </svg>
+                </div>
+              )}
+              <span className="mobile-brand-title">{branding?.app_name || 'Formulario'}</span>
             </div>
             <div className="mobile-user-badge" data-testid="mobile-user-badge">
               {(user?.name || 'U').charAt(0).toUpperCase()}
@@ -172,14 +189,21 @@ function App() {
             onEditStateChange={setIsEditingForm}
           />
         )}
+        {activeTab === 'help' && <HelpCenterPage currentUser={user} />}
+        {canManageSettings && activeTab === 'settings' && <SettingsPage currentUser={user} />}
         {isSuperAdmin && (
           <>
             {activeTab === 'users' && <UserManagement currentUser={user} />}
+            {activeTab === 'infrastructure' && <InfrastructureDashboard currentUser={user} />}
             {activeTab === 'backup' && <AutomatedBackup currentUser={user} />}
             {activeTab === 'logs' && <LogManagement currentUser={user} />}
+            {activeTab === 'audit' && (
+              <SystemAuditDashboard onNavigateToForms={() => handleSelectTab('forms')} />
+            )}
+            {activeTab === 'http-errors' && <HttpErrorsDashboard />}
           </>
         )}
-        {!isSuperAdmin && activeTab !== 'forms' && (
+        {!isSuperAdmin && activeTab !== 'forms' && activeTab !== 'help' && !(canManageSettings && activeTab === 'settings') && (
           <div className="restricted-access-container user-welcome-container" data-testid="restricted-access-screen">
             <div className="restricted-card user-welcome-card">
               <div className="user-welcome-icon-box">

@@ -25,7 +25,8 @@ A solução oferece uma experiência intuitiva no estilo *Typeform* com transiç
   - 🔢 **Números & Escala de Avaliação / Estrelas**;
   - 🛑 **Mensagem de Término / Desqualificação (Sem Input):** Nó de finalização de fluxo com texto explicativo e botão de conclusão, registrando a resposta como desqualificada;
   - 📅 **Agendamento com Google Calendar** (seleção de horários disponíveis em tempo real).
-- **Personalização de Design:** Cores primárias/secundárias, plano de fundo, tipografia e tema claro/escuro.
+- **Personalização de Design & Contraste Automático:** Cores primárias/secundárias, plano de fundo, presets temáticos e cálculo automático de contraste (WCAG) para garantir alta legibilidade em temas claros, escuros e personalizados.
+- **Central de Ajuda Integrada:** Documentação passo a passo pesquisável (com busca sem acentos, chips rápidos, filtro por perfil de acesso e navegação sequencial) diretamente na barra lateral.
 - **Configurações Globais:** Personalização de título, descrição, slug público único e mensagens personalizadas.
 
 ### 🌐 Resposta Pública (Public Respondent)
@@ -56,17 +57,19 @@ A solução oferece uma experiência intuitiva no estilo *Typeform* com transiç
 - **Lógica Condicional (Saltos Lógicos / Branching):** Redirecionamento dinâmico e inteligente entre perguntas ou finalização com base nas respostas selecionadas pelo participante.
 
 ### 🛡️ Administração, Segurança & Infraestrutura
-- **Segurança Reforçada (Anti-SSRF & Rate Limiting):** Bloqueio de IP spoofing/DNS rebinding em requisições de webhook e limitação granular de taxa de requisições por IP.
-- **Alta Escalabilidade & Performance:** Otimização de pool de conexões PostgreSQL (`pool_size=20`, `max_overflow=30`, `pool_recycle=300`) e índices compostos de busca rápida.
-- **Autenticação Segura JWT (Argon2id + Pepper):** Proteção criptográfica moderna com perfis de acesso (Superadmin, Admin e Usuário).
+- **Segurança Reforçada (Anti-SSRF & Rate Limiting):** Bloqueio de IP spoofing/DNS rebinding em requisições de webhook e limitação granular de taxa de requisições por IP (configurável via `RATE_LIMIT_PUBLIC_FORMS`, padrão 500 req/min).
+- **Alta Escalabilidade & Performance:** Cache em memória com invalidação automática para formulários públicos (`public_form_cache`), pool de conexões PostgreSQL otimizado (`pool_size=20`, `max_overflow=30`, `pool_recycle=300`) e script de teste de carga (`scripts/load_test_public_form.py`).
+- **Autenticação Segura JWT (Argon2id + Pepper):** Proteção criptográfica moderna com perfis de acesso (Superadmin, Admin e Usuário) e suporte a sessão indefinida (`ACCESS_TOKEN_EXPIRE_MINUTES=0`).
+- **White Label & Identidade Visual:** Personalização dinâmica do nome da plataforma, logo (com sincronização automática do favicon e título da aba) e imagem 3D da tela de login em **Configurações → White Label**.
+- **Servidor MCP (Model Context Protocol):** Endpoint Streamable HTTP (`/mcp`) com gestão de tokens granulares por escopo de ferramentas e cópia rápida de URL e cabeçalho `Authorization` em **Configurações → MCP & Tokens**.
 - **Tratamento Global de Exceções:** Handlers centralizados de erro JSON padronizados, prevenindo vazamento de stack traces e falhas na interface.
-- **Gestão de Convites & Usuários:** Links de convite com expiração automática e recuperação de acesso.
-- **Backups Automáticos & Manuais em Nuvem:**
-  - Snapshots compactados (`.dump.gz`) salvos localmente ou em provedores compatíveis com S3 (AWS S3 / Backblaze B2);
-  - Agendamento periódico configurável via APScheduler com rotação automática FIFO.
-- **Terminal de Logs dos Contêineres:**
-  - Monitoramento dos logs do backend e frontend em tempo real via socket Docker nativo;
-  - Filtro por período, classificação visual (`Info`, `Avisos`, `Erros`, status HTTP) e cópia simplificada.
+- **Gestão de Convites & Criação Manual de Usuários:** Links de convite com expiração automática, criação manual rápida com senha forte (12+ caracteres) e campo opcional de WhatsApp com DDI.
+- **Painel Servidor e Logs (Unificado):**
+  - **Infraestrutura:** Monitoramento em tempo real de CPU, RAM, disco, pool de conexões do banco e configuração de alertas;
+  - **Gerenciamento de Logs:** Terminal dos logs do backend e frontend via socket Docker com filtros e cópia rápida;
+  - **Backup Automático:** Snapshots compactados (`.dump.gz`) locais ou S3/Backblaze B2 com agendamento e rotação FIFO;
+  - **Auditoria de Plataforma:** Varredura dinâmica de saúde de endpoints, banco, integrações e telas da barra lateral com relatório copiável;
+  - **Erros HTTP:** Captura e painel de análise de respostas HTTP 4xx/5xx com filtros, seleção em lote e cópia para diagnóstico.
 
 ---
 

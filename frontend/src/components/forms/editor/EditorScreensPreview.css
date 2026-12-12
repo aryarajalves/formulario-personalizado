@@ -32,7 +32,7 @@
   border-radius: 6px;
   padding: 8px 12px;
   font-size: 16px;
-  color: #cbd5e1;
+  color: var(--form-text-muted, #cbd5e1);
   text-align: center;
   outline: none;
   font-family: inherit;
@@ -44,8 +44,8 @@
 
 .interactive-ending-desc-input:hover,
 .interactive-ending-desc-input:focus {
-  border-color: #475569;
-  background: rgba(255, 255, 255, 0.03);
+  border-color: var(--form-border, #475569);
+  background: var(--form-badge-bg, rgba(255, 255, 255, 0.03));
 }
 
 .ending-preview-action-btn-wrap,

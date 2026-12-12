@@ -84,6 +84,7 @@ export default function UserTableTab({
             </th>
             <th>Nome</th>
             <th>E-mail</th>
+            <th>WhatsApp</th>
             <th>Perfil</th>
             <th>Status</th>
             <th>Cadastrado em</th>
@@ -93,7 +94,7 @@ export default function UserTableTab({
         <tbody>
           {paginatedUsers.length === 0 ? (
             <tr>
-              <td colSpan={7} className="empty-table-state">
+              <td colSpan={8} className="empty-table-state">
                 Nenhum usuário encontrado com os filtros selecionados.
               </td>
             </tr>
@@ -118,6 +119,9 @@ export default function UserTableTab({
                   </td>
                   <td className="font-semibold">{u.name}</td>
                   <td className="text-secondary">{u.email}</td>
+                  <td className="text-secondary" data-testid={`user-whatsapp-${u.id}`}>
+                    {u.whatsapp || '—'}
+                  </td>
                   <td>
                     <span className={`badge badge-${u.role}`} data-testid={`badge-role-${u.id}`}>
                       {u.role === 'superadmin' ? 'Super Admin' : u.role === 'admin' ? 'Admin' : 'Usuário'}

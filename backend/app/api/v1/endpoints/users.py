@@ -5,6 +5,7 @@ from fastapi import APIRouter, Depends, HTTPException, status, Header
 from sqlalchemy.orm import Session
 from app.core.database import get_db
 from app.core.config import settings
+from app.core.logger import logger
 from app.core.security import (
     verify_password,
     get_password_hash,
@@ -19,6 +20,7 @@ from app.schemas.user import (
     UserLogin,
     Token,
     UserResponse,
+    UserManualCreate,
     UserUpdate,
     BulkDeleteRequest,
     InviteCreate,
@@ -121,6 +123,44 @@ def list_users(
 ):
     return db.query(User).order_by(User.id.asc()).all()
 
+@router.post("/users/manual", response_model=UserResponse, status_code=status.HTTP_201_CREATED)
+def create_user_manual(
+    user_in: UserManualCreate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_admin_or_superadmin)
+):
+    if user_in.password_confirm is not None and user_in.password != user_in.password_confirm:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="As senhas digitadas não coincidem."
+        )
+
+    normalized_email = user_in.email.strip().lower()
+    existing_user = db.query(User).filter(User.email == normalized_email).first()
+    if existing_user:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Já existe um usuário cadastrado com este e-mail."
+        )
+
+    new_user = User(
+        email=normalized_email,
+        name=user_in.name.strip(),
+        whatsapp=user_in.whatsapp,
+        hashed_password=get_password_hash(user_in.password),
+        role=user_in.role,
+        is_active=True
+    )
+    db.add(new_user)
+    db.commit()
+    db.refresh(new_user)
+    logger.info(
+        f"Usuário '{new_user.email}' (id={new_user.id}, perfil={new_user.role}) "
+        f"criado manualmente por '{current_user.email}' (id={current_user.id})."
+    )
+    return new_user
+
+
 @router.patch("/users/{user_id}", response_model=UserResponse)
 def update_user(
     user_id: int,
@@ -144,8 +184,14 @@ def update_user(
         raise HTTPException(status_code=400, detail="Perfil inválido.")
 
     target_user.role = user_update.role
+    if "whatsapp" in user_update.model_fields_set:
+        target_user.whatsapp = user_update.whatsapp
     db.commit()
     db.refresh(target_user)
+    logger.info(
+        f"Usuário id={target_user.id} atualizado por '{current_user.email}' "
+        f"(perfil={target_user.role})."
+    )
     return target_user
 
 @router.delete("/users/{user_id}")

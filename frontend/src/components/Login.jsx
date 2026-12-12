@@ -1,7 +1,19 @@
 import React, { useState } from 'react';
-import { Eye, EyeOff, Lock, Mail, AlertCircle, ArrowRight, ClipboardCheck } from 'lucide-react';
-import loginBanner from '../assets/login-banner-form.svg';
+import {
+  Eye,
+  EyeOff,
+  Lock,
+  Mail,
+  AlertCircle,
+  ArrowRight,
+  ClipboardCheck,
+  Zap,
+  BarChart3,
+  CalendarCheck,
+} from 'lucide-react';
+import loginBanner from '../assets/login-banner-3d.jpg';
 import { useToast } from '../context/ToastContext';
+import { useBranding } from '../context/BrandingContext';
 
 
 export default function Login({ onLoginSuccess }) {
@@ -11,6 +23,13 @@ export default function Login({ onLoginSuccess }) {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const { addToast } = useToast();
+  const { branding } = useBranding();
+
+  const brandName =
+    branding?.app_name && branding.app_name !== 'Formulario'
+      ? branding.app_name
+      : 'Formulário';
+  const bannerSrc = branding?.login_image_url || loginBanner;
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -51,10 +70,19 @@ export default function Login({ onLoginSuccess }) {
       <div className="login-form-side">
         <div className="login-form-container">
           <div className="auth-header text-left">
-            <div className="auth-logo-badge" style={{ background: '#eff6ff', color: '#2563eb' }}>
-              <ClipboardCheck size={24} />
+            <div className="auth-logo-badge" style={{ background: branding?.logo_url ? 'transparent' : '#eff6ff', color: '#2563eb', overflow: 'hidden' }}>
+              {branding?.logo_url ? (
+                <img
+                  src={branding.logo_url}
+                  alt={brandName}
+                  style={{ width: '100%', height: '100%', objectFit: 'contain' }}
+                  data-testid="login-brand-logo-img"
+                />
+              ) : (
+                <ClipboardCheck size={24} />
+              )}
             </div>
-            <h2>Formulário</h2>
+            <h2 data-testid="login-brand-name">{brandName}</h2>
             <p>Informe suas credenciais para acessar o painel</p>
           </div>
 
@@ -125,21 +153,32 @@ export default function Login({ onLoginSuccess }) {
         </div>
       </div>
 
-      {/* Coluna da Direita: Banner Ilustrativo Moderno de Formulários */}
+      {/* Coluna da Direita: Ilustração 3D Full-Bleed + Pílula Flutuante */}
       <div className="login-image-side">
-        <div className="image-overlay-card">
-          <img
-            src={loginBanner}
-            alt="Plataforma de Formulários Personalizados"
-            className="login-feature-img"
-            loading="eager"
-            fetchPriority="high"
-            decoding="async"
-          />
-          <div className="image-caption">
-            <h3>Formulários Personalizados & Conversão</h3>
-            <p>Crie experiências imersivas pergunta a pergunta, capture leads parciais e analise resultados em tempo real.</p>
-          </div>
+        <img
+          src={bannerSrc}
+          alt={brandName}
+          className="login-feature-img"
+          loading="eager"
+          fetchPriority="high"
+          decoding="async"
+          data-testid="login-banner-img"
+        />
+        <div className="login-floating-badges" data-testid="login-floating-badges">
+          <span className="login-pill-item">
+            <Zap size={14} className="pill-icon-blue" />
+            <span>Fluxos Inteligentes</span>
+          </span>
+          <span className="login-pill-dot" aria-hidden="true">•</span>
+          <span className="login-pill-item">
+            <BarChart3 size={14} className="pill-icon-indigo" />
+            <span>Leads em Tempo Real</span>
+          </span>
+          <span className="login-pill-dot" aria-hidden="true">•</span>
+          <span className="login-pill-item">
+            <CalendarCheck size={14} className="pill-icon-emerald" />
+            <span>Google Agenda</span>
+          </span>
         </div>
       </div>
     </div>

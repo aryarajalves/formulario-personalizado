@@ -11,7 +11,7 @@
 .public-progress-bar-bg {
   width: 100%;
   height: 4px;
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--form-progress-track, rgba(255, 255, 255, 0.08));
   position: absolute;
   top: 0;
   left: 0;
@@ -19,7 +19,7 @@
 
 .public-progress-fill {
   height: 100%;
-  background: linear-gradient(90deg, #3b82f6, #60a5fa);
+  background: var(--form-primary, #3b82f6);
   transition: width 0.3s ease;
 }
 
@@ -33,15 +33,15 @@
 .public-form-brand {
   font-size: 14px;
   font-weight: 700;
-  color: #94a3b8;
+  color: var(--form-text-muted, #94a3b8);
   letter-spacing: 0.04em;
 }
 
 .public-step-indicator {
   font-size: 12px;
   font-weight: 600;
-  color: #64748b;
-  background: rgba(255, 255, 255, 0.05);
+  color: var(--form-text-subtle, #64748b);
+  background: var(--form-badge-bg, rgba(255, 255, 255, 0.05));
   padding: 4px 10px;
   border-radius: 999px;
 }
@@ -77,7 +77,7 @@
 .public-question-num {
   font-size: 20px;
   font-weight: 700;
-  color: #3b82f6;
+  color: var(--form-primary, #3b82f6);
   flex-shrink: 0;
   margin-top: 4px;
 }
@@ -85,13 +85,13 @@
 .public-question-title {
   font-size: 26px;
   font-weight: 600;
-  color: #ffffff;
+  color: var(--form-text, #f8fafc);
   margin: 0;
   line-height: 1.35;
 }
 
 .public-required-star {
-  color: #eab308;
+  color: var(--form-required-star, #eab308);
   margin-left: 2px;
 }
 
@@ -103,18 +103,19 @@
   width: 100%;
   background: transparent;
   border: none;
-  border-bottom: 2px solid #334155;
+  border-bottom: 2px solid var(--form-border, #334155);
   padding: 12px 0;
   font-size: 22px;
-  color: #60a5fa;
+  color: var(--form-input-text, #f8fafc);
   outline: none;
   font-family: inherit;
   transition: border-color 0.2s;
 }
 
-.public-input-field:focus {
-  border-color: #3b82f6;
-}
+.public-input-field::placeholder,
+.public-phone-input::placeholder,
+.public-input-textarea::placeholder { color: var(--form-placeholder, #94a3b8); }
+.public-input-field:focus { border-color: var(--form-primary, #3b82f6); }
 
 /* Telefone com Seletor de DDI */
 .public-phone-input-wrapper {
@@ -122,13 +123,13 @@
   align-items: center;
   gap: 14px;
   width: 100%;
-  border-bottom: 2px solid #334155;
+  border-bottom: 2px solid var(--form-border, #334155);
   padding: 8px 0;
   transition: border-color 0.2s;
 }
 
 .public-phone-input-wrapper:focus-within {
-  border-color: #3b82f6;
+  border-color: var(--form-primary, #3b82f6);
 }
 
 .public-ddi-select-box {
@@ -139,10 +140,10 @@
 
 .public-ddi-select {
   appearance: none;
-  background: #1e293b;
-  border: 1px solid #475569;
+  background: var(--form-surface, #1e293b);
+  border: 1px solid var(--form-border, #475569);
   border-radius: 8px;
-  color: #f8fafc;
+  color: var(--form-text, #f8fafc);
   font-size: 16px;
   font-weight: 600;
   padding: 8px 30px 8px 12px;
@@ -153,14 +154,14 @@
 }
 
 .public-ddi-select:focus {
-  border-color: #3b82f6;
+  border-color: var(--form-primary, #3b82f6);
 }
 
 .ddi-arrow-icon {
   position: absolute;
   right: 10px;
   pointer-events: none;
-  color: #94a3b8;
+  color: var(--form-text-subtle, #94a3b8);
 }
 
 .public-phone-input {
@@ -168,7 +169,7 @@
   background: transparent;
   border: none;
   font-size: 22px;
-  color: #60a5fa;
+  color: var(--form-input-text, #f8fafc);
   outline: none;
   font-family: inherit;
 }
@@ -189,27 +190,21 @@
   animation: fadeIn 0.2s ease-in;
 }
 
-@keyframes fadeIn {
-  from { opacity: 0; transform: translateY(-4px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-
-
 .public-input-textarea {
   width: 100%;
-  background: rgba(255, 255, 255, 0.03);
-  border: 1.5px solid #334155;
+  background: var(--form-surface, rgba(255, 255, 255, 0.03));
+  border: 1.5px solid var(--form-border, #334155);
   border-radius: 10px;
   padding: 16px;
   font-size: 18px;
-  color: #f1f5f9;
+  color: var(--form-input-text, #f1f5f9);
   outline: none;
   font-family: inherit;
   box-sizing: border-box;
 }
 
 .public-input-textarea:focus {
-  border-color: #3b82f6;
+  border-color: var(--form-primary, #3b82f6);
 }
 
 /* Choices */
@@ -224,22 +219,24 @@
   align-items: center;
   gap: 14px;
   padding: 14px 18px;
-  background: rgba(30, 41, 59, 0.5);
-  border: 1.5px solid #334155;
+  background: var(--form-surface, rgba(30, 41, 59, 0.5));
+  border: 1.5px solid var(--form-border, #334155);
   border-radius: 10px;
+  box-shadow: var(--form-card-shadow, none);
   cursor: pointer;
   transition: all 0.15s ease;
   text-align: left;
 }
 
 .public-choice-btn:hover {
-  background: rgba(51, 65, 85, 0.7);
-  border-color: #64748b;
+  background: var(--form-surface-hover, rgba(51, 65, 85, 0.7));
+  border-color: var(--form-primary, #64748b);
 }
 
 .public-choice-btn.selected {
-  background: rgba(37, 99, 235, 0.18);
-  border-color: #3b82f6;
+  background: var(--form-surface-hover, rgba(37, 99, 235, 0.18));
+  border-color: var(--form-primary, #3b82f6);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--form-primary, #3b82f6) 22%, transparent);
 }
 
 .choice-kbd {
@@ -248,17 +245,17 @@
   justify-content: center;
   width: 24px;
   height: 24px;
-  background: #0f172a;
-  border: 1px solid #475569;
+  background: var(--form-kbd-bg, #0f172a);
+  border: 1px solid var(--form-kbd-border, #475569);
   border-radius: 4px;
   font-size: 11px;
   font-weight: 700;
-  color: #94a3b8;
+  color: var(--form-kbd-text, #94a3b8);
 }
 
 .choice-txt {
   font-size: 16px;
-  color: #ffffff;
+  color: var(--form-text, #ffffff);
   font-weight: 500;
 }
 
@@ -281,14 +278,14 @@
   background: transparent;
   border: none;
   font-size: 40px;
-  color: #334155;
+  color: var(--form-star-inactive, #334155);
   cursor: pointer;
   transition: all 0.15s ease;
 }
 
 .public-star-btn:hover,
 .public-star-btn.active {
-  color: #fbbf24;
+  color: #f59e0b;
   transform: scale(1.15);
 }
 
@@ -303,10 +300,10 @@
 .public-scale-btn {
   width: 44px;
   height: 48px;
-  background: rgba(30, 41, 59, 0.5);
-  border: 1.5px solid #334155;
+  background: var(--form-surface, rgba(30, 41, 59, 0.5));
+  border: 1.5px solid var(--form-border, #334155);
   border-radius: 8px;
-  color: #f1f5f9;
+  color: var(--form-text, #f1f5f9);
   font-size: 16px;
   font-weight: 700;
   cursor: pointer;
@@ -315,9 +312,9 @@
 
 .public-scale-btn:hover,
 .public-scale-btn.selected {
-  background: #2563eb;
-  border-color: #3b82f6;
-  color: #ffffff;
+  background: var(--form-primary, #2563eb);
+  border-color: var(--form-primary, #3b82f6);
+  color: var(--form-btn-text, #ffffff);
 }
 
 /* Footer / Próximo */
@@ -350,7 +347,11 @@
 
 .public-enter-helper {
   font-size: 13px;
-  color: #64748b;
+  color: var(--form-text-subtle, #64748b);
+}
+
+.public-enter-helper strong {
+  color: var(--form-text, #f8fafc);
 }
 
 /* Telas de Loading, Erro e Sucesso */
@@ -387,12 +388,12 @@
   font-size: 28px;
   font-weight: 700;
   margin: 0;
-  color: #ffffff;
+  color: var(--form-text, #ffffff);
 }
 
 .completion-card p {
   font-size: 15px;
-  color: #94a3b8;
+  color: var(--form-text-muted, #94a3b8);
   margin: 0;
   line-height: 1.5;
 }
@@ -442,7 +443,7 @@
 .public-welcome-title {
   font-size: 34px;
   font-weight: 700;
-  color: #ffffff;
+  color: var(--form-text, #ffffff);
   margin: 0;
   line-height: 1.25;
   letter-spacing: -0.01em;
@@ -450,7 +451,7 @@
 
 .public-welcome-desc {
   font-size: 17px;
-  color: #cbd5e1;
+  color: var(--form-text-muted, #cbd5e1);
   margin: 0;
   line-height: 1.6;
   max-width: 580px;
@@ -486,10 +487,10 @@
 
 .public-welcome-hint {
   font-size: 13px;
-  color: #94a3b8;
+  color: var(--form-text-subtle, #94a3b8);
 }
 
 .public-welcome-hint strong {
-  color: #f1f5f9;
+  color: var(--form-text, #f1f5f9);
 }
 

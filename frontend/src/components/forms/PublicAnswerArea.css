@@ -16,8 +16,8 @@
 }
 
 .public-image-card {
-  background: rgba(255, 255, 255, 0.05);
-  border: 2px solid rgba(255, 255, 255, 0.12);
+  background: var(--form-surface, rgba(255, 255, 255, 0.05));
+  border: 2px solid var(--form-border, rgba(255, 255, 255, 0.12));
   border-radius: 10px;
   overflow: hidden;
   display: flex;
@@ -26,22 +26,23 @@
   transition: all 0.2s ease;
   padding: 0;
   text-align: left;
+  box-shadow: var(--form-card-shadow, none);
 }
 
 .public-image-card:hover {
-  border-color: rgba(96, 165, 250, 0.6);
+  border-color: var(--form-primary, rgba(96, 165, 250, 0.6));
   transform: translateY(-2px);
 }
 
 .public-image-card.selected {
-  border-color: #3b82f6;
-  background: rgba(59, 130, 246, 0.15);
-  box-shadow: 0 0 12px rgba(59, 130, 246, 0.3);
+  border-color: var(--form-primary, #3b82f6);
+  background: var(--form-surface-hover, rgba(59, 130, 246, 0.15));
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--form-primary, #3b82f6) 28%, transparent);
 }
 
 .public-card-image-box {
   height: 110px;
-  background: rgba(0, 0, 0, 0.3);
+  background: var(--form-badge-bg, rgba(0, 0, 0, 0.3));
   display: flex;
   align-items: center;
   justify-content: center;
@@ -69,8 +70,9 @@
   width: 100%;
   margin: 12px 0 20px 0;
   padding: 16px 20px;
-  background: rgba(255, 255, 255, 0.04);
-  border-left: 3px solid #f97316;
+  background: var(--form-surface, rgba(255, 255, 255, 0.04));
+  border: 1px solid var(--form-border, transparent);
+  border-left: 3px solid var(--form-primary, #f97316);
   border-radius: 6px;
 }
 

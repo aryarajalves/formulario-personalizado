@@ -1,11 +1,14 @@
 import { useState, useEffect } from 'react';
 import { useToast } from '../../context/ToastContext';
 import {
+  createManualUserApi,
+  updateUserApi,
   deleteUserApi,
   bulkDeleteUsersApi,
   deleteInviteApi,
   bulkDeleteInvitesApi,
 } from './userManagementApi';
+import { buildFullWhatsapp, parseWhatsapp } from './userFormUtils';
 
 export function useUserManagement(currentUser) {
   const [activeSubTab, setActiveSubTab] = useState(() => {
@@ -26,10 +29,18 @@ export function useUserManagement(currentUser) {
   const [copied, setCopied] = useState(false);
   const [error, setError] = useState('');
 
+  // Criação Manual de Usuário
+  const [manualModalOpen, setManualModalOpen] = useState(false);
+  const [manualCreateLoading, setManualCreateLoading] = useState(false);
+  const [manualCreateError, setManualCreateError] = useState('');
+
   // Edição de Usuário
   const [editModalOpen, setEditModalOpen] = useState(false);
   const [editingUser, setEditingUser] = useState(null);
   const [selectedRole, setSelectedRole] = useState('user');
+  const [editDdi, setEditDdi] = useState('+55');
+  const [editPhoneNumber, setEditPhoneNumber] = useState('');
+  const [editLoading, setEditLoading] = useState(false);
 
   // Redefinição de Senha
   const [resetModalOpen, setResetModalOpen] = useState(false);
@@ -147,35 +158,54 @@ export function useUserManagement(currentUser) {
     }
   };
 
+  const handleCreateManualUser = async (payload) => {
+    setManualCreateError('');
+    setManualCreateLoading(true);
+    const token = localStorage.getItem('auth_token');
+    try {
+      const created = await createManualUserApi(payload, token);
+      addToast(`Usuário "${created.name}" criado com sucesso!`, 'success');
+      setManualModalOpen(false);
+      fetchUsers();
+    } catch (err) {
+      const msg = err.message || 'Erro ao criar usuário manualmente.';
+      setManualCreateError(msg);
+      addToast(msg, 'error');
+    } finally {
+      setManualCreateLoading(false);
+    }
+  };
+
   const handleOpenEdit = (user) => {
     setEditingUser(user);
     setSelectedRole(user.role);
+    const parsed = parseWhatsapp(user.whatsapp || '');
+    setEditDdi(parsed.ddi);
+    setEditPhoneNumber(parsed.phoneNumber);
     setEditModalOpen(true);
   };
 
   const handleSaveRole = async (e) => {
     e.preventDefault();
     if (!editingUser) return;
+    const digitsOnly = editPhoneNumber.replace(/\D/g, '');
+    if (digitsOnly.length > 0 && digitsOnly.length < 8) {
+      addToast('Informe o WhatsApp completo com DDD e número ou deixe em branco.', 'error');
+      return;
+    }
+    setEditLoading(true);
     const token = localStorage.getItem('auth_token');
     try {
-      const res = await fetch(`/api/v1/auth/users/${editingUser.id}`, {
-        method: 'PATCH',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({ role: selectedRole }),
-      });
-
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.detail || 'Erro ao atualizar perfil.');
-
-      addToast(`Perfil de ${editingUser.name} alterado com sucesso!`, 'success');
+      const whatsapp = buildFullWhatsapp(editDdi, editPhoneNumber);
+      await updateUserApi(editingUser.id, { role: selectedRole, whatsapp }, token);
+      addToast(`Dados de ${editingUser.name} atualizados com sucesso!`, 'success');
       setEditModalOpen(false);
       setEditingUser(null);
       fetchUsers();
     } catch (err) {
-      addToast(err.message || 'Erro ao atualizar perfil.', 'error');
+      addToast(err.message || 'Erro ao atualizar usuário.', 'error');
+    } finally {
+      setEditLoading(false);
     }
   };
 
@@ -385,11 +415,22 @@ export function useUserManagement(currentUser) {
     setError,
     handleCreateInvite,
     copyToClipboard,
+    manualModalOpen,
+    setManualModalOpen,
+    manualCreateLoading,
+    manualCreateError,
+    setManualCreateError,
+    handleCreateManualUser,
     editModalOpen,
     setEditModalOpen,
     editingUser,
     selectedRole,
     setSelectedRole,
+    editDdi,
+    setEditDdi,
+    editPhoneNumber,
+    setEditPhoneNumber,
+    editLoading,
     handleOpenEdit,
     handleSaveRole,
     resetModalOpen,

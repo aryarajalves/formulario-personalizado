@@ -10,7 +10,7 @@ services:
       POSTGRES_PASSWORD: postgrespassword
       POSTGRES_DB: formulariodb
     ports:
-      - "5437:5432"
+      - "5438:5432"
     volumes:
       - formulario_pg_data:/var/lib/postgresql/data
     healthcheck:

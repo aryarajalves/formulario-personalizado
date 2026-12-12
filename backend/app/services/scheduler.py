@@ -12,6 +12,7 @@ from app.models.backup import BackupSchedule
 from app.models.form import ScheduledWebhook, WebhookDeliveryLog
 from app.core.ssrf import is_ssrf_safe_url
 from app.services.backup_service import create_backup_record
+from app.services.infrastructure_service import evaluate_and_dispatch_infra_alerts
 
 scheduler = BackgroundScheduler(timezone="UTC")
 
@@ -198,6 +199,17 @@ def setup_scheduler():
                 replace_existing=True
             )
             logger.info("Agendador de lembretes de reuniões configurado (a cada 30s).")
+
+        # Rotina periódica de monitoramento de infraestrutura (RAM, CPU, Pool) a cada 60 segundos
+        if not scheduler.get_job("infrastructure_monitor_job"):
+            scheduler.add_job(
+                evaluate_and_dispatch_infra_alerts,
+                trigger=IntervalTrigger(seconds=60),
+                id="infrastructure_monitor_job",
+                name="Job de Monitoramento e Alertas de Infraestrutura",
+                replace_existing=True
+            )
+            logger.info("Agendador de monitoramento de infraestrutura configurado (a cada 60s).")
 
         if not scheduler.running:
             scheduler.start()

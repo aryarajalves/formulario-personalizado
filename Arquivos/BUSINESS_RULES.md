@@ -102,6 +102,49 @@ Este arquivo registra regras de negócio oficiais e perguntas respondidas pelo p
 - [x] Como o sistema diferencia os eventos de lembrete enviados no webhook para o ZapVoice / ZapJords ou plataformas de automação?
   - **Decisão:** No payload JSON enviado para a URL de webhook, a propriedade `event` envia nomes distintos e configuráveis para cada um dos 2 lembretes (padrão: `lembrete_dia` para o matinal e `lembrete_30min` para a antecedência, ou `lembrete_{min}min`). O usuário pode personalizar o nome exato do evento diretamente em cada card no painel de configurações. O painel também disponibiliza botões dedicados de teste para cada tipo de lembrete ('Testar No Dia' e 'Testar Antecedência'), permitindo ao ZapJords/ZapVoice mapear ações separadas na mesma integração e evitar falso positivo de evento duplicado.
 
+---
+
+## 7. Gestão de Usuários — Criação Manual e Campo WhatsApp
+
+- [x] Onde fica o botão de criação manual e quem tem permissão para usá-lo?
+  - **Decisão:** O botão **Criar Usuário Manualmente** fica posicionado imediatamente à esquerda do botão **Convidar Usuário** na página de Gestão de Usuários, disponível para perfis **Super Admin** e **Admin**.
+- [x] Quais campos e regras se aplicam à criação manual de usuários?
+  - **Decisão:** Pop-up centralizado com backdrop escuro (sem fechamento ao clicar fora; fecha via botão ou tecla `ESC`) contendo:
+    - **Nome completo** (obrigatório)
+    - **E-mail** (obrigatório, único)
+    - **Perfil de Acesso** (`Usuário comum` ou `Administrador (Admin)`; nunca permite criar `Super Admin`)
+    - **WhatsApp** (opcional, com dropdown de DDI do país à esquerda e campo de DDD + número à direita)
+    - **Senha e Confirmação de Senha** (obrigatórias, mínimo de 12 caracteres, ao menos 1 letra maiúscula, 1 minúscula, 1 número e 1 caractere especial, com botão de mostrar/ocultar e botão de gerar senha forte)
+- [x] A criação manual envia e-mail ou exige código de verificação OTP?
+  - **Decisão:** Não. O usuário criado manualmente nasce imediatamente ativo (`is_active = True`) e pronto para fazer login, sem envio de link ou código de verificação por e-mail.
+- [x] O WhatsApp do usuário deve aparecer na tabela e ser editável?
+  - **Decisão:** Sim. A coluna `whatsapp` (opcional) é armazenada na tabela `users`, exibida na listagem de **Usuários Criados** e editável no modal de **Editar** usuário.
+
+---
+
+## 8. Sistema de White Label (Configurações)
+
+- [x] Onde fica a tela de White Label e quem tem permissão para configurá-la?
+  - **Decisão:** Aba **Configurações** posicionada na categoria **ADMINISTRAÇÃO** logo acima de **Gestão de Usuário**, acessível para **Super Admin** e **Admin**.
+- [x] Quais elementos podem ser personalizados no White Label?
+  - **Decisão:** Apenas os 3 elementos principais: **Nome do Projeto** (Sidebar, Login, cabeçalho mobile e título da aba do navegador), **Logo** (Sidebar, Login, cabeçalho mobile e aplicada automaticamente como **Favicon** da aba) e **Imagem da Tela de Login** (banner full-bleed na direita, com opção de restaurar para o padrão). A cor primária permanece a azul padrão do sistema.
+
+---
+
+## 9. Servidor MCP (Streamable HTTP) e Tokens de Acesso
+
+- [x] Onde fica a configuração do MCP e quem pode gerenciar tokens?
+  - **Decisão:** Na aba **Configurações → MCP & Tokens**, exclusiva para **Super Admin** (enquanto **Admin** vê apenas a sub-aba **White Label**). Exibe a URL do servidor (`/mcp`), o cabeçalho `Authorization` + exemplo `Bearer <seu token form_...>`, aviso automático se `PUBLIC_APP_URL` não estiver definida e gerenciamento de tokens com escopos individuais por ferramenta.
+- [x] Quais ferramentas (tools) são expostas no MCP?
+  - **Decisão:** 16 ferramentas agrupadas em 5 categorias: **Gestão de Usuários & Convites** (`list_users`, `create_user_manual`, `list_invites`, `create_invite_link`, `generate_password_reset_link`), **Formulários** (`list_forms`, `get_form`, `create_form`, `update_form`), **Respostas & Leads** (`list_form_responses`, `list_webhook_logs`), **Google Agenda & Lembretes** (`list_form_bookings`, `list_form_reminders`, `dispatch_reminder`) e **Auditoria & Logs** (`run_system_audit`, `get_container_logs`). Métricas de Infraestrutura, backups e exclusões em massa ficam fora do MCP por segurança.
+
+---
+
+## 10. Central de Ajuda (Documentação Integrada)
+
+- [x] Onde fica a Central de Ajuda e como o conteúdo é exibido por perfil?
+  - **Decisão:** Posicionada na categoria **APLICAÇÃO**, logo abaixo de **Formulários**, visível para todos os usuários. Os guias são filtrados automaticamente conforme o perfil (`Usuário comum` vê apenas guias de Aplicação + FAQ; `Admin` vê também White Label; `Super Admin` vê toda a documentação técnica de Equipe, MCP, Infraestrutura, Backup, Logs, Auditoria e Erros HTTP). Os textos adotam dinamicamente o nome configurado no White Label.
+
 
 
 

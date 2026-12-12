@@ -111,6 +111,55 @@ Registro de migrações e atualizações estruturais do banco de dados (PostgreS
   - `form_responses`: Adicionada coluna `google_calendar_event_id` (VARCHAR(255) NULL) para rastrear e permitir o cancelamento do evento no calendário primário do Google Calendar quando um agendamento for excluído.
 - **Script de Migração:** `backend/scripts/add_google_calendar_event_id_column.py`
 
+---
+
+### [11/12/2026] - WhatsApp Opcional e Criação Manual de Usuários
+- **Tabelas Afetadas:**
+  - `users`: Adicionada coluna `whatsapp` (VARCHAR(30) NULL) para armazenar opcionalmente o número de WhatsApp com DDI + DDD + número dos usuários.
+- **Auto-migração no Startup:** Incluída em `backend/app/main.py` (compatível com PostgreSQL e SQLite).
+- **Script de Migração:** `backend/scripts/2026_12_11_add_whatsapp_to_users.py`
+
+---
+
+### [11/12/2026] - Monitoramento de Infraestrutura, Picos Diários e Alertas Webhook
+- **Tabelas Criadas:**
+  - `infrastructure_alert_configs`: Armazena limites e flags de alerta para Pool do Banco, RAM (VPS) e CPU, intervalo anti-spam (`cooldown_minutes`), `webhook_url` e timestamps dos últimos disparos.
+  - `infrastructure_daily_peaks`: Armazena os maiores picos diários (RAM, CPU e Pool do PostgreSQL) indexados por `peak_date` (Horário Oficial de Brasília, UTC-3).
+- **Auto-migração no Startup:** Garantida via `Base.metadata.create_all` em `backend/app/main.py` (compatível com PostgreSQL e SQLite).
+- **Script de Migração:** `backend/scripts/2026_12_11_create_infrastructure_tables.py`
+
+---
+
+### [11/12/2026] - Auditoria de Plataforma (Saúde, Profiler SQL, Integrações e UI Audit)
+- **Tabelas Criadas:**
+  - `system_health_audits`: Armazena execuções de auditoria (`trigger_type`, `status`, `triggered_by_user_id`, `duration_ms`, `error_count`, `warning_count`, `avg_db_query_ms`, `max_db_query_ms`, `total_sql_queries`, `issues_json`, `perf_metrics_json`, `created_at`) com índice composto `idx_system_health_audits_created_id (created_at, id)`.
+- **Auto-migração no Startup:** Garantida via `Base.metadata.create_all` em `backend/app/main.py` (compatível com PostgreSQL e SQLite).
+- **Script de Migração:** `backend/scripts/2026_12_11_create_system_health_audits_table.py`
+
+---
+
+### [11/12/2026] - Sistema de White Label (Identidade Visual)
+- **Tabelas Criadas:**
+  - `branding_settings`: Armazena `app_name`, `logo_filename`, `login_image_filename` e `updated_at`.
+- **Auto-migração no Startup:** Garantida via `Base.metadata.create_all` em `backend/app/main.py` (compatível com PostgreSQL e SQLite).
+- **Script de Migração:** `backend/scripts/2026_12_11_create_branding_settings_table.py`
+
+---
+
+### [11/12/2026] - Servidor MCP (Model Context Protocol) e Tokens de Acesso
+- **Tabelas Criadas:**
+  - `mcp_tokens`: Armazena tokens de acesso MCP com hash SHA-256 (`name`, `token_prefix`, `token_hash`, `scopes_json`, `expires_at`, `last_used_at`, `is_active`, `created_by_user_id`, `created_at`).
+- **Auto-migração no Startup:** Garantida via `Base.metadata.create_all` em `backend/app/main.py` (compatível com PostgreSQL e SQLite).
+- **Script de Migração:** `backend/scripts/2026_12_11_create_mcp_tokens_table.py`
+
+---
+
+### [11/12/2026] - Monitoramento de Erros HTTP (4xx / 429 / 5xx)
+- **Tabelas Criadas:**
+  - `http_error_logs`: Armazena todos os erros HTTP (`>= 400`) capturados automaticamente pelo middleware (`method`, `path`, `status_code`, `detail`, `client_ip`, `duration_ms`, `created_at`) com índice composto `idx_http_error_logs_created_id (created_at, id)` e índices em `path` e `status_code`.
+- **Auto-migração no Startup:** Garantida via `Base.metadata.create_all` em `backend/app/main.py` (compatível com PostgreSQL e SQLite).
+- **Script de Migração:** `backend/scripts/2026_12_11_create_http_error_logs_table.py`
+
 
 
 

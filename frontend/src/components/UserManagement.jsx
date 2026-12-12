@@ -1,7 +1,8 @@
 import React from 'react';
-import { UserPlus, Users, Mail } from 'lucide-react';
+import { UserPlus, UserCheck, Users, Mail } from 'lucide-react';
 import {
   ConfirmDeleteModal,
+  CreateManualUserModal,
   UserTableTab,
   InviteTableTab,
   CreateInviteModal,
@@ -31,11 +32,22 @@ export default function UserManagement({ currentUser }) {
     setError,
     handleCreateInvite,
     copyToClipboard,
+    manualModalOpen,
+    setManualModalOpen,
+    manualCreateLoading,
+    manualCreateError,
+    setManualCreateError,
+    handleCreateManualUser,
     editModalOpen,
     setEditModalOpen,
     editingUser,
     selectedRole,
     setSelectedRole,
+    editDdi,
+    setEditDdi,
+    editPhoneNumber,
+    setEditPhoneNumber,
+    editLoading,
     handleOpenEdit,
     handleSaveRole,
     resetModalOpen,
@@ -89,18 +101,33 @@ export default function UserManagement({ currentUser }) {
           <p>Gerencie o acesso da equipe e acompanhe os convites gerados.</p>
         </div>
         {canCreate && (
-          <button
-            onClick={() => {
-              setModalOpen(true);
-              setGeneratedInvite(null);
-              setError('');
-            }}
-            className="primary-btn"
-            data-testid="open-invite-modal-btn"
-          >
-            <UserPlus size={18} />
-            <span>Convidar Usuário</span>
-          </button>
+          <div className="page-header-actions">
+            <button
+              type="button"
+              onClick={() => {
+                setManualCreateError('');
+                setManualModalOpen(true);
+              }}
+              className="manual-create-btn"
+              data-testid="open-manual-user-modal-btn"
+            >
+              <UserCheck size={18} />
+              <span>Criar Usuário Manualmente</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setModalOpen(true);
+                setGeneratedInvite(null);
+                setError('');
+              }}
+              className="primary-btn"
+              data-testid="open-invite-modal-btn"
+            >
+              <UserPlus size={18} />
+              <span>Convidar Usuário</span>
+            </button>
+          </div>
         )}
       </div>
 
@@ -178,6 +205,14 @@ export default function UserManagement({ currentUser }) {
       )}
 
       {/* Modais */}
+      <CreateManualUserModal
+        isOpen={manualModalOpen}
+        onClose={() => setManualModalOpen(false)}
+        onSubmit={handleCreateManualUser}
+        loading={manualCreateLoading}
+        error={manualCreateError}
+      />
+
       <CreateInviteModal
         isOpen={modalOpen}
         onClose={() => setModalOpen(false)}
@@ -205,6 +240,11 @@ export default function UserManagement({ currentUser }) {
         editingUser={editingUser}
         selectedRole={selectedRole}
         setSelectedRole={setSelectedRole}
+        editDdi={editDdi}
+        setEditDdi={setEditDdi}
+        editPhoneNumber={editPhoneNumber}
+        setEditPhoneNumber={setEditPhoneNumber}
+        loading={editLoading}
         onSave={handleSaveRole}
       />
 

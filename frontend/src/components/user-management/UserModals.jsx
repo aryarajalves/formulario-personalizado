@@ -1,5 +1,7 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { X, ShieldCheck, Check, Copy, KeyRound } from 'lucide-react';
+import { COUNTRY_CODES } from '../../constants/countryCodes';
+import { formatPhoneWithDdd } from './userFormUtils';
 
 export function CreateInviteModal({
   isOpen,
@@ -147,26 +149,43 @@ export function EditUserRoleModal({
   editingUser,
   selectedRole,
   setSelectedRole,
+  editDdi = '+55',
+  setEditDdi,
+  editPhoneNumber = '',
+  setEditPhoneNumber,
+  loading = false,
   onSave,
 }) {
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape' && !loading) {
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, loading, onClose]);
+
   if (!isOpen || !editingUser) return null;
 
   return (
-    <div className="modal-overlay" role="dialog" aria-modal="true">
+    <div className="modal-overlay" role="dialog" aria-modal="true" data-testid="edit-user-modal-overlay">
       <div className="modal-content">
         <div className="modal-header">
-          <h3>Alterar Perfil de Acesso</h3>
+          <h3>Editar Usuário</h3>
           <button
             type="button"
             className="close-modal-btn"
             onClick={onClose}
+            disabled={loading}
             data-testid="close-edit-modal-btn"
           >
             <X size={18} />
           </button>
         </div>
 
-        <form onSubmit={onSave} className="modal-form">
+        <form onSubmit={onSave} className="modal-form" autoComplete="off">
           <div className="user-details-summary">
             <p><strong>Nome:</strong> {editingUser.name}</p>
             <p><strong>E-mail:</strong> {editingUser.email}</p>
@@ -178,6 +197,7 @@ export function EditUserRoleModal({
               id="user-role-select"
               value={selectedRole}
               onChange={(e) => setSelectedRole(e.target.value)}
+              disabled={loading}
               data-testid="edit-role-select"
             >
               <option value="user">Usuário comum</option>
@@ -188,20 +208,65 @@ export function EditUserRoleModal({
             </small>
           </div>
 
+          <div className="form-group">
+            <label htmlFor="edit-user-phone">
+              WhatsApp <span className="optional-tag">(opcional)</span>
+            </label>
+            <div className="whatsapp-input-row">
+              <select
+                id="edit-user-ddi"
+                aria-label="Código do país (DDI)"
+                className="whatsapp-ddi-select"
+                value={editDdi}
+                onChange={(e) => {
+                  const nextDdi = e.target.value;
+                  setEditDdi?.(nextDdi);
+                  if (editPhoneNumber) {
+                    setEditPhoneNumber?.(formatPhoneWithDdd(editPhoneNumber, nextDdi));
+                  }
+                }}
+                disabled={loading}
+                data-testid="edit-user-ddi-select"
+              >
+                {COUNTRY_CODES.map((c) => (
+                  <option key={c.code} value={c.code}>
+                    {c.flag} {c.code}
+                  </option>
+                ))}
+              </select>
+              <input
+                id="edit-user-phone"
+                name="edit_user_whatsapp"
+                type="tel"
+                className="whatsapp-number-input"
+                value={editPhoneNumber}
+                onChange={(e) => setEditPhoneNumber?.(formatPhoneWithDdd(e.target.value, editDdi))}
+                autoComplete="off"
+                data-lpignore="true"
+                data-form-type="other"
+                placeholder={editDdi === '+55' ? '(11) 99999-9999' : 'DDD + Número'}
+                disabled={loading}
+                data-testid="edit-user-phone-input"
+              />
+            </div>
+          </div>
+
           <div className="modal-actions">
             <button
               type="button"
               onClick={onClose}
               className="cancel-btn"
+              disabled={loading}
             >
               Cancelar
             </button>
             <button
               type="submit"
               className="primary-btn"
+              disabled={loading}
               data-testid="save-role-btn"
             >
-              Salvar Alteração
+              {loading ? 'Salvando...' : 'Salvar Alteração'}
             </button>
           </div>
         </form>

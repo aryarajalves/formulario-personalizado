@@ -14,7 +14,14 @@ from app.core.logger import logger
 from app.models.user import User
 from app.models.backup import BackupSchedule, BackupHistory
 from app.models.form import Form
+from app.models.infrastructure import InfrastructureAlertConfig, InfrastructureDailyPeak
+from app.models.system_audit import SystemHealthAudit
+from app.models.branding import BrandingSettings
+from app.models.mcp_token import McpToken
+from app.models.http_error import HttpErrorLog
+from app.core.http_error_middleware import http_error_capture_middleware
 from app.api.v1.api import api_router
+from app.api.v1.endpoints.mcp import mcp_server_router
 from app.services.scheduler import setup_scheduler, scheduler
 
 def init_superadmin():
@@ -60,6 +67,7 @@ async def lifespan(app: FastAPI):
             if engine.dialect.name == "postgresql":
                 conn.execute(text("ALTER TABLE forms ADD COLUMN IF NOT EXISTS flows JSON DEFAULT '[]'::json;"))
                 conn.execute(text("ALTER TABLE forms ADD COLUMN IF NOT EXISTS google_calendar_settings JSON DEFAULT '{}'::json;"))
+                conn.execute(text("ALTER TABLE users ADD COLUMN IF NOT EXISTS whatsapp VARCHAR(30);"))
             else:
                 try:
                     conn.execute(text("ALTER TABLE forms ADD COLUMN flows JSON DEFAULT '[]';"))
@@ -69,6 +77,9 @@ async def lifespan(app: FastAPI):
                     conn.execute(text("ALTER TABLE forms ADD COLUMN google_calendar_settings JSON DEFAULT '{}';"))
                 except Exception:
                     pass
+                cols = [row[1] for row in conn.execute(text("PRAGMA table_info(users)")).fetchall()]
+                if "whatsapp" not in cols:
+                    conn.execute(text("ALTER TABLE users ADD COLUMN whatsapp VARCHAR(30);"))
             conn.execute(text("ALTER TABLE invites ADD COLUMN IF NOT EXISTS used_by_email VARCHAR;"))
             conn.execute(text("CREATE INDEX IF NOT EXISTS idx_form_responses_form_status ON form_responses (form_id, status);"))
             conn.execute(text("CREATE INDEX IF NOT EXISTS idx_form_responses_form_created ON form_responses (form_id, created_at);"))
@@ -129,8 +140,10 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+app.middleware("http")(http_error_capture_middleware)
 
 app.include_router(api_router, prefix=settings.API_V1_STR)
+app.include_router(mcp_server_router)
 
 @app.exception_handler(Exception)
 async def global_exception_handler(request: Request, exc: Exception):

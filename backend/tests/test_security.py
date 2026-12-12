@@ -26,9 +26,10 @@ def test_rate_limiting_protections():
     assert "Muitas requisições" in blocked_login.json()["detail"]
     assert "Retry-After" in blocked_login.headers
 
-    # 2. Testar rate limit no formulário público submit (limite: 30 req/min)
+    # 2. Testar rate limit no formulário público submit (respeitando limite configurado em settings)
     reset_rate_limits()
-    for i in range(30):
+    public_limit = settings.RATE_LIMIT_PUBLIC_FORMS
+    for _ in range(public_limit):
         client.post("/api/v1/forms/public/inexistent-slug/submit", json={"answers": []})
 
     blocked_submit = client.post("/api/v1/forms/public/inexistent-slug/submit", json={"answers": []})

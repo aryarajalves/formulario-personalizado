@@ -14,7 +14,7 @@ class Settings(BaseSettings):
 
     SECRET_KEY: str = os.getenv("SECRET_KEY", "supersecret-jwt-key-projeto-base-981273491")
     ALGORITHM: str = "HS256"
-    ACCESS_TOKEN_EXPIRE_MINUTES: int = 60 * 24
+    ACCESS_TOKEN_EXPIRE_MINUTES: int = int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", "1440"))
 
     # Pepper for password hashing (kept secret on the server)
     SECURITY_PASSWORD_PEPPER: str = os.getenv("SECURITY_PASSWORD_PEPPER", "custom-pepper-salt-projeto-base-secure-key-2026")
@@ -47,7 +47,7 @@ class Settings(BaseSettings):
     RATE_LIMIT_LOGIN: int = int(os.getenv("RATE_LIMIT_LOGIN", "5"))
     RATE_LIMIT_REGISTER: int = int(os.getenv("RATE_LIMIT_REGISTER", "3"))
     RATE_LIMIT_VERIFY_OTP: int = int(os.getenv("RATE_LIMIT_VERIFY_OTP", "5"))
-    RATE_LIMIT_PUBLIC_FORMS: int = int(os.getenv("RATE_LIMIT_PUBLIC_FORMS", "30"))
+    RATE_LIMIT_PUBLIC_FORMS: int = int(os.getenv("RATE_LIMIT_PUBLIC_FORMS", "500"))
     RATE_LIMIT_AUTHENTICATED: int = int(os.getenv("RATE_LIMIT_AUTHENTICATED", "200"))
 
     # CORS Granular (Lista de domínios separados por vírgula)
@@ -62,6 +62,9 @@ class Settings(BaseSettings):
 
     # Chave Secreta para Auditoria CyberPulse (Catálogo de Introspecção de Rotas)
     CYBERPULSE_AUDIT_SECRET: str = os.getenv("CYBERPULSE_AUDIT_SECRET", "cyberpulse_secret_key_audit_2026")
+
+    # URL pública do frontend para montar links completos no MCP (convites, redefinição e formulários)
+    PUBLIC_APP_URL: str = os.getenv("PUBLIC_APP_URL", "")
 
     @property
     def cors_origins_list(self) -> list:

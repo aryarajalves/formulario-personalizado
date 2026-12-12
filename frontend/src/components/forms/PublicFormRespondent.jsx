@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Check, ArrowRight, Sparkles, Loader2, CheckCircle2, ChevronDown, AlertCircle, ExternalLink } from 'lucide-react';
 import './PublicFormRespondent.css';
 import { evaluateNextQuestionIndex, getQuestionDisplayTag } from '../../utils/logicJump';
+import { buildFormThemeStyles } from '../../utils/formThemeUtils';
 import PublicAnswerArea from './PublicAnswerArea';
 
 export default function PublicFormRespondent({ slug }) {
@@ -210,13 +211,15 @@ export default function PublicFormRespondent({ slug }) {
     );
   }
 
+  const themeStyles = buildFormThemeStyles(form?.theme);
+
   if (completed) {
     const finalScreen = form?.ending_screens && form.ending_screens.length > 0
       ? form.ending_screens[0]
       : null;
 
     return (
-      <div className="public-form-screen completed">
+      <div className="public-form-screen completed" style={themeStyles}>
         <div className="completion-card">
           <CheckCircle2 size={56} className="completion-icon" />
           <h2>{finalScreen?.title || 'Obrigado por responder!'}</h2>
@@ -229,6 +232,10 @@ export default function PublicFormRespondent({ slug }) {
                 target="_blank"
                 rel="noopener noreferrer"
                 className="public-redirect-btn"
+                style={{
+                  background: themeStyles['--form-primary'],
+                  color: themeStyles['--form-btn-text']
+                }}
                 data-testid="completion-redirect-btn"
               >
                 <span>{finalScreen.button_text}</span>
@@ -247,14 +254,11 @@ export default function PublicFormRespondent({ slug }) {
     return (
       <div 
         className="public-form-screen welcome-screen" 
-        style={{
-          background: form?.theme?.backgroundColor || '#090d16',
-          color: form?.theme?.textColor || '#f8fafc'
-        }}
+        style={themeStyles}
         data-testid="public-welcome-screen"
       >
         <div className="public-welcome-card">
-          <h1 className="public-welcome-title" style={{ color: form?.theme?.textColor || '#ffffff' }}>
+          <h1 className="public-welcome-title">
             {welcome.title || form.title}
           </h1>
           {welcome.description && (
@@ -266,8 +270,8 @@ export default function PublicFormRespondent({ slug }) {
               type="button"
               className="public-welcome-start-btn"
               style={{
-                background: form?.theme?.primaryColor || '#2563eb',
-                color: form?.theme?.buttonTextColor || '#ffffff'
+                background: themeStyles['--form-primary'],
+                color: themeStyles['--form-btn-text']
               }}
               onClick={() => setInWelcomeScreen(false)}
               data-testid="start-form-btn"
@@ -285,15 +289,6 @@ export default function PublicFormRespondent({ slug }) {
   const questions = form.questions || [];
   const currentQ = questions[currentStep] || questions[0];
   const progressPercent = questions.length > 0 ? Math.round(((currentStep + 1) / questions.length) * 100) : 100;
-
-  const themeStyles = {
-    '--form-primary': form?.theme?.primaryColor || '#3b82f6',
-    '--form-bg': form?.theme?.backgroundColor || '#090d16',
-    '--form-text': form?.theme?.textColor || '#f8fafc',
-    '--form-btn-text': form?.theme?.buttonTextColor || '#ffffff',
-    background: form?.theme?.backgroundColor || '#090d16',
-    color: form?.theme?.textColor || '#f8fafc'
-  };
 
   return (
     <div className="public-form-container" style={themeStyles}>
@@ -350,8 +345,8 @@ export default function PublicFormRespondent({ slug }) {
               type="button"
               className="public-next-button"
               style={{
-                background: form?.theme?.primaryColor || '#2563eb',
-                color: form?.theme?.buttonTextColor || '#ffffff'
+                background: themeStyles['--form-primary'],
+                color: themeStyles['--form-btn-text']
               }}
               onClick={handleNext}
               disabled={submitting}

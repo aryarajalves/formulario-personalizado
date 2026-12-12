@@ -1,12 +1,13 @@
 import React from 'react';
-import { Palette, Sun, Moon, Sparkles, RotateCcw } from 'lucide-react';
+import { Palette, Sparkles, RotateCcw } from 'lucide-react';
+import { getContrastRatio, isLightColor } from '../../../utils/formThemeUtils';
 import './DesignThemePanel.css';
 
 export const PRESET_THEMES = [
   {
     id: 'dark-default',
     name: 'Escuro Clássico',
-    primaryColor: '#3b82f6',
+    primaryColor: '#2563eb',
     backgroundColor: '#090d16',
     cardColor: '#1e293b',
     textColor: '#f8fafc',
@@ -15,25 +16,25 @@ export const PRESET_THEMES = [
   {
     id: 'neon-violet',
     name: 'Violeta Neon',
-    primaryColor: '#8b5cf6',
+    primaryColor: '#7c3aed',
     backgroundColor: '#0f0a1c',
     cardColor: '#1a103c',
-    textColor: '#f3e8ff',
+    textColor: '#f8fafc',
     buttonTextColor: '#ffffff'
   },
   {
     id: 'emerald-flow',
     name: 'Esmeralda Moderno',
-    primaryColor: '#10b981',
+    primaryColor: '#059669',
     backgroundColor: '#061a14',
     cardColor: '#0c2e24',
-    textColor: '#ecfdf5',
+    textColor: '#f0fdf4',
     buttonTextColor: '#ffffff'
   },
   {
     id: 'sunset-orange',
     name: 'Pôr do Sol',
-    primaryColor: '#f97316',
+    primaryColor: '#ea580c',
     backgroundColor: '#180c06',
     cardColor: '#2b170c',
     textColor: '#fff7ed',
@@ -51,7 +52,7 @@ export const PRESET_THEMES = [
   {
     id: 'rose-blush',
     name: 'Rosa Elegante',
-    primaryColor: '#ec4899',
+    primaryColor: '#db2777',
     backgroundColor: '#190a14',
     cardColor: '#2d1225',
     textColor: '#fdf2f8',
@@ -85,6 +86,14 @@ export default function DesignThemePanel({
     handleApplyPreset(PRESET_THEMES[0]);
   };
 
+  const handleBackgroundChange = (newBg) => {
+    const updates = { backgroundColor: newBg };
+    if (getContrastRatio(newBg, currentTheme.textColor) < 3) {
+      updates.textColor = isLightColor(newBg) ? '#0f172a' : '#f8fafc';
+    }
+    onUpdateTheme(updates);
+  };
+
   return (
     <div className="design-theme-panel" data-testid="design-theme-panel">
       <div className="design-panel-header">
@@ -115,7 +124,15 @@ export default function DesignThemePanel({
               currentTheme.primaryColor === preset.primaryColor &&
               currentTheme.backgroundColor === preset.backgroundColor;
 
-            return (
+            const handleBackgroundChange = (newBg) => {
+    const updates = { backgroundColor: newBg };
+    if (getContrastRatio(newBg, currentTheme.textColor) < 3) {
+      updates.textColor = isLightColor(newBg) ? '#0f172a' : '#f8fafc';
+    }
+    onUpdateTheme(updates);
+  };
+
+  return (
               <button
                 key={preset.id}
                 type="button"
@@ -178,7 +195,7 @@ export default function DesignThemePanel({
                 type="color"
                 className="color-input"
                 value={currentTheme.backgroundColor}
-                onChange={(e) => onUpdateTheme({ backgroundColor: e.target.value })}
+                onChange={(e) => handleBackgroundChange(e.target.value)}
                 data-testid="picker-backgroundColor"
               />
               <span className="color-hex-tag">{currentTheme.backgroundColor}</span>

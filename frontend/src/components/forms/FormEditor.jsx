@@ -156,6 +156,8 @@ export default function FormEditor({ formId, onBack }) {
             className="back-btn" 
             onClick={onBack}
             data-testid="editor-back-btn"
+            data-audit-back-btn="true"
+            data-audit-ignore="true"
             title="Voltar aos Formulários"
           >
             <ArrowLeft size={18} />

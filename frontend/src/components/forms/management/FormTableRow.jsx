@@ -27,6 +27,8 @@ export default function FormTableRow({
       onClick={() => onEdit(form.id)}
       title="Clique para editar este formulário"
       data-testid={`form-item-${form.id}`}
+      data-audit-item-open={String(form.id)}
+      data-audit-item-title={form.title}
     >
       {/* Checkbox de Seleção Individual */}
       <div className="col-checkbox" onClick={(e) => e.stopPropagation()}>

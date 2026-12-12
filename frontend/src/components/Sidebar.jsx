@@ -1,24 +1,70 @@
-import React from 'react';
-import { Database, Users, LogOut, Terminal, FileText, X } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import {
+  Activity,
+  Database,
+  Users,
+  LogOut,
+  Terminal,
+  FileText,
+  X,
+  Server,
+  ChevronDown,
+  ChevronRight,
+  ShieldCheck,
+  Settings,
+  AlertCircle,
+  BookOpen,
+} from 'lucide-react';
+import { useBranding } from '../context/BrandingContext';
 
 export default function Sidebar({ activeTab = 'users', onSelectTab, user, onLogout, isOpen = false, onClose }) {
+  const { branding } = useBranding();
   const isSuperAdmin = user?.role === 'superadmin';
+  const isAdmin = user?.role === 'admin';
+  const canAccessAdminSection = isSuperAdmin || isAdmin;
+  const isServerSubTabActive =
+    activeTab === 'infrastructure' ||
+    activeTab === 'backup' ||
+    activeTab === 'logs' ||
+    activeTab === 'audit' ||
+    activeTab === 'http-errors';
+  const [serverGroupOpen, setServerGroupOpen] = useState(isServerSubTabActive);
+
+  useEffect(() => {
+    if (isServerSubTabActive) {
+      setServerGroupOpen(true);
+    }
+  }, [isServerSubTabActive]);
 
   // Categorias de itens do menu
   const sections = [
     {
       title: 'APLICAÇÃO',
       items: [
-        { id: 'forms', label: 'Formulários', icon: FileText }
+        { id: 'forms', label: 'Formulários', icon: FileText },
+        { id: 'help', label: 'Central de Ajuda', icon: BookOpen },
       ]
     },
-    ...(isSuperAdmin ? [
+    ...(canAccessAdminSection ? [
       {
         title: 'ADMINISTRAÇÃO',
         items: [
-          { id: 'users', label: 'Gestão de Usuário', icon: Users },
-          { id: 'backup', label: 'Backup Automático', icon: Database },
-          { id: 'logs', label: 'Gerenciamento de logs', icon: Terminal },
+          { id: 'settings', label: 'Configurações', icon: Settings },
+          ...(isSuperAdmin ? [
+            { id: 'users', label: 'Gestão de Usuário', icon: Users },
+            {
+              id: 'server-logs',
+              label: 'Servidor e Logs',
+              icon: Server,
+              children: [
+                { id: 'infrastructure', label: 'Infraestrutura', icon: Activity },
+                { id: 'logs', label: 'Gerenciamento de logs', icon: Terminal },
+                { id: 'backup', label: 'Backup Automático', icon: Database },
+                { id: 'audit', label: 'Auditoria de Plataforma', icon: ShieldCheck },
+                { id: 'http-errors', label: 'Erros HTTP', icon: AlertCircle },
+              ],
+            },
+          ] : []),
         ]
       }
     ] : [])
@@ -42,12 +88,23 @@ export default function Sidebar({ activeTab = 'users', onSelectTab, user, onLogo
       <div className="sidebar-top">
         {/* Logo header */}
         <div className="logo-container">
-          <div className="logo-icon" data-testid="logo-icon">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor">
-              <path d="M8 5v14l11-7z" />
-            </svg>
-          </div>
-          <span className="logo-text">Formulario</span>
+          {branding?.logo_url ? (
+            <img
+              src={branding.logo_url}
+              alt={branding.app_name || 'Formulario'}
+              className="logo-custom-img"
+              data-testid="logo-icon"
+            />
+          ) : (
+            <div className="logo-icon" data-testid="logo-icon">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor">
+                <path d="M8 5v14l11-7z" />
+              </svg>
+            </div>
+          )}
+          <span className="logo-text" data-testid="sidebar-brand-name">
+            {branding?.app_name || 'Formulario'}
+          </span>
           {onClose && (
             <button
               type="button"
@@ -70,6 +127,50 @@ export default function Sidebar({ activeTab = 'users', onSelectTab, user, onLogo
               </div>
               {section.items.map((item) => {
                 const Icon = item.icon;
+                if (item.children) {
+                  const hasActiveChild = item.children.some((child) => child.id === activeTab);
+                  return (
+                    <div key={item.id} className="nav-group">
+                      <button
+                        type="button"
+                        className={`nav-button nav-group-toggle ${hasActiveChild ? 'has-active-child' : ''}`}
+                        onClick={() => setServerGroupOpen((prev) => !prev)}
+                        aria-expanded={serverGroupOpen}
+                        data-testid={`nav-group-${item.id}`}
+                      >
+                        <Icon className="nav-icon" />
+                        <span className="nav-group-label">{item.label}</span>
+                        {serverGroupOpen ? (
+                          <ChevronDown size={16} className="nav-chevron" />
+                        ) : (
+                          <ChevronRight size={16} className="nav-chevron" />
+                        )}
+                      </button>
+
+                      {serverGroupOpen && (
+                        <div className="nav-submenu" data-testid={`nav-submenu-${item.id}`}>
+                          {item.children.map((child) => {
+                            const ChildIcon = child.icon;
+                            const isChildActive = activeTab === child.id;
+                            return (
+                              <button
+                                key={child.id}
+                                type="button"
+                                className={`nav-button nav-sub-button ${isChildActive ? 'active' : ''}`}
+                                onClick={() => handleSelect(child.id)}
+                                data-testid={`nav-item-${child.id}`}
+                              >
+                                <ChildIcon className="nav-icon" />
+                                <span>{child.label}</span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+                  );
+                }
+
                 const isActive = activeTab === item.id;
                 return (
                   <button

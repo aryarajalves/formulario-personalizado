@@ -18,6 +18,12 @@ from app.schemas.form import FormCreate, FormResponse, FormUpdate, FormExportRes
 from app.core.logger import logger
 from app.core.config import settings
 from app.core.rate_limiter import rate_limiter
+from app.core.public_form_cache import (
+    build_public_form_payload,
+    get_cached_public_form,
+    invalidate_public_form_cache,
+    set_cached_public_form,
+)
 from app.core.encryption import encrypt_token, decrypt_token
 from app.core.ssrf import is_ssrf_safe_url
 from app.services import google_calendar
@@ -241,6 +247,7 @@ def update_form(
 
     db.commit()
     db.refresh(form)
+    invalidate_public_form_cache(form.slug)
     logger.info(f"Formulário {form_id} atualizado com sucesso por {current_user.email}")
     return form
 
@@ -454,8 +461,10 @@ def delete_form(
     if not form:
         raise HTTPException(status_code=404, detail="Formulário não encontrado.")
     
+    slug_to_clear = form.slug
     db.delete(form)
     db.commit()
+    invalidate_public_form_cache(slug_to_clear)
     logger.info(f"Formulário {form_id} removido com sucesso por {current_user.email}")
     return {"message": "Formulário removido com sucesso.", "id": form_id}
 
@@ -488,23 +497,16 @@ def bulk_delete_forms(
 
 @router.get("/public/{slug}")
 def get_public_form(slug: str, db: Session = Depends(get_db)):
-    """Retorna dados públicos do formulário para o usuário final responder."""
+    """Retorna dados públicos do formulário para o usuário final responder (com cache TTL 30s)."""
+    cached = get_cached_public_form(slug)
+    if cached is not None:
+        return cached
     form = db.query(Form).filter(Form.slug == slug).first()
     if not form:
         raise HTTPException(status_code=404, detail="Formulário não encontrado ou inativo.")
-    return {
-        "id": form.id,
-        "title": form.title,
-        "slug": form.slug,
-        "status": form.status,
-        "questions": form.questions or [],
-        "flows": form.flows or [],
-        "welcome_screen": form.welcome_screen or {},
-        "ending_screens": form.ending_screens or [],
-        "theme": form.theme or {},
-        "google_calendar_connected": bool(form.google_calendar_connected),
-        "google_calendar_settings": form.google_calendar_settings or {}
-    }
+    payload = build_public_form_payload(form)
+    set_cached_public_form(slug, payload)
+    return payload
 
 @router.get(
     "/public/{slug}/calendar-slots",

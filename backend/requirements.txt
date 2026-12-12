@@ -21,4 +21,6 @@ boto3==1.35.30
 apscheduler==3.10.4
 # Suporte a upload de arquivos multipart/form-data no FastAPI
 python-multipart>=0.0.31
+# Coleta de métricas de infraestrutura do servidor (RAM, CPU e processos)
+psutil>=6.1.0
 

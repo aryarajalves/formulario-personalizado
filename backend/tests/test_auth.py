@@ -347,3 +347,30 @@ def test_non_superadmin_forbidden_from_management_endpoints():
 
     inv_create_res = client.post("/api/v1/auth/invites", json={"role": "user", "duration_hours": 1}, headers=user_headers)
     assert inv_create_res.status_code == 403
+
+
+def test_access_token_never_expires_when_setting_is_zero(monkeypatch):
+    from app.core.security import create_access_token, decode_access_token
+
+    # Quando ACCESS_TOKEN_EXPIRE_MINUTES = 0, o JWT não deve conter claim 'exp'
+    monkeypatch.setattr(settings, "ACCESS_TOKEN_EXPIRE_MINUTES", 0)
+    reset_rate_limits()
+    login_res = client.post(
+        "/api/v1/auth/login",
+        json={"email": settings.SUPERADMIN_EMAIL, "password": settings.SUPERADMIN_PASSWORD},
+    )
+    assert login_res.status_code == 200
+    token_no_exp = login_res.json()["access_token"]
+    payload_no_exp = decode_access_token(token_no_exp)
+    assert payload_no_exp is not None
+    assert "exp" not in payload_no_exp
+
+    me_res = client.get("/api/v1/auth/me", headers={"Authorization": f"Bearer {token_no_exp}"})
+    assert me_res.status_code == 200
+
+    # Quando ACCESS_TOKEN_EXPIRE_MINUTES > 0, o JWT deve conter claim 'exp'
+    monkeypatch.setattr(settings, "ACCESS_TOKEN_EXPIRE_MINUTES", 60)
+    token_with_exp = create_access_token({"sub": "1", "role": "superadmin"})
+    payload_with_exp = decode_access_token(token_with_exp)
+    assert payload_with_exp is not None
+    assert "exp" in payload_with_exp
