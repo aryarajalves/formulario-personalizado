@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { 
   History, 
   RefreshCw, 
@@ -10,35 +10,88 @@ import {
 } from 'lucide-react';
 import './WebhookLogsSection.css';
 
-export default function WebhookLogsSection({ formId, webhookUrl }) {
+export default function WebhookLogsSection({
+  formId,
+  webhookUrl,
+  testingWebhook = false,
+  pollIntervalMs = 3000,
+}) {
   const [logs, setLogs] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const [isSectionCollapsed, setIsSectionCollapsed] = useState(false);
   const [isListExpanded, setIsListExpanded] = useState(false);
+  const [statusFilter, setStatusFilter] = useState('all');
+  const inFlightRef = useRef(false);
+  const prevTestingRef = useRef(testingWebhook);
 
-  const fetchLogs = async () => {
-    if (!formId) return;
+  const fetchLogs = useCallback(async ({ silent = false } = {}) => {
+    if (!formId || inFlightRef.current) return;
+    inFlightRef.current = true;
     try {
-      setLoading(true);
-      setError(null);
+      if (!silent) {
+        setLoading(true);
+        setError(null);
+      }
       const token = localStorage.getItem('auth_token');
-      const res = await fetch(`/api/v1/forms/${formId}/webhook/logs?limit=10`, {
+      const statusQuery = statusFilter !== 'all' ? `&status=${encodeURIComponent(statusFilter)}` : '';
+      const res = await fetch(`/api/v1/forms/${formId}/webhook/logs?limit=10${statusQuery}`, {
         headers: { Authorization: `Bearer ${token}` }
       });
       if (!res.ok) throw new Error('Não foi possível carregar os logs de webhook.');
       const data = await res.json();
       setLogs(data.logs || []);
+      setError(null);
     } catch (err) {
-      setError(err.message);
+      if (!silent) {
+        setError(err.message);
+      }
     } finally {
-      setLoading(false);
+      inFlightRef.current = false;
+      if (!silent) {
+        setLoading(false);
+      }
     }
-  };
+  }, [formId, statusFilter]);
 
   useEffect(() => {
     fetchLogs();
-  }, [formId]);
+  }, [fetchLogs]);
+
+  // Atualiza imediatamente assim que o "Disparar Webhook de Teste" termina
+  useEffect(() => {
+    if (prevTestingRef.current && !testingWebhook) {
+      fetchLogs({ silent: true });
+    }
+    prevTestingRef.current = testingWebhook;
+  }, [testingWebhook, fetchLogs]);
+
+  // Atualização contínua em tempo real enquanto a seção está aberta e a aba visível
+  useEffect(() => {
+    if (!formId || isSectionCollapsed || !pollIntervalMs || pollIntervalMs <= 0) {
+      return undefined;
+    }
+
+    const pollIfVisible = () => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') {
+        return;
+      }
+      fetchLogs({ silent: true });
+    };
+
+    const intervalId = setInterval(pollIfVisible, pollIntervalMs);
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        fetchLogs({ silent: true });
+      }
+    };
+
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    return () => {
+      clearInterval(intervalId);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+    };
+  }, [formId, isSectionCollapsed, pollIntervalMs, fetchLogs]);
 
   const visibleLogs = isListExpanded ? logs : logs.slice(0, 2);
   const hasMoreLogs = logs.length > 2;
@@ -72,10 +125,36 @@ export default function WebhookLogsSection({ formId, webhookUrl }) {
         </button>
 
         <div className="webhook-logs-header-actions">
+          {!isSectionCollapsed && (
+            <>
+              <span
+                className="webhook-logs-live-pill"
+                data-testid="webhook-logs-live-pill"
+                title="Atualizando automaticamente a cada 3 segundos"
+              >
+                <span className="webhook-logs-live-dot" />
+                Ao vivo
+              </span>
+              <select
+                className="webhook-logs-filter-select"
+                value={statusFilter}
+                onChange={(e) => {
+                  setStatusFilter(e.target.value);
+                  setIsListExpanded(false);
+                }}
+                aria-label="Filtrar disparos por status"
+                data-testid="webhook-logs-status-filter"
+              >
+                <option value="all">Todos os disparos</option>
+                <option value="success">Apenas sucesso</option>
+                <option value="error">Apenas erros</option>
+              </select>
+            </>
+          )}
           <button
             type="button"
             className="webhook-logs-refresh-btn"
-            onClick={fetchLogs}
+            onClick={() => fetchLogs()}
             disabled={loading}
             data-testid="refresh-webhook-logs-btn"
             title="Atualizar histórico"
@@ -99,7 +178,11 @@ export default function WebhookLogsSection({ formId, webhookUrl }) {
             <div className="webhook-logs-loading">Carregando histórico de entregas...</div>
           ) : logs.length === 0 ? (
             <div className="webhook-logs-empty" data-testid="webhook-logs-empty">
-              Nenhum disparo registrado ainda. Realize um disparo de teste ou preencha o formulário para visualizar os registros de auditoria.
+              {statusFilter === 'success'
+                ? 'Nenhum disparo com sucesso registrado até o momento.'
+                : statusFilter === 'error'
+                  ? 'Nenhum disparo com erro registrado até o momento.'
+                  : 'Nenhum disparo registrado ainda. Realize um disparo de teste ou preencha o formulário para visualizar os registros de auditoria.'}
             </div>
           ) : (
             <>

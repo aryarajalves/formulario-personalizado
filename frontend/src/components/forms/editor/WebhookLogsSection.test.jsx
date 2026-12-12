@@ -154,4 +154,124 @@ describe('WebhookLogsSection Component', () => {
     fireEvent.click(toggleSectionBtn);
     expect(screen.getByTestId('webhook-log-item-1')).toBeDefined();
   });
+
+  it('refreshes immediately when a test webhook finishes', async () => {
+    global.fetch = vi
+      .fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ logs: [], total: 0 })
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          logs: [
+            { id: 201, webhook_url: 'https://exemplo.com/hook', status_code: 200, success: true, created_at: '11/12/2026 23:05:00' }
+          ],
+          total: 1
+        })
+      });
+
+    const { rerender } = render(
+      <WebhookLogsSection formId={1} webhookUrl="https://exemplo.com/hook" testingWebhook={true} pollIntervalMs={0} />
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId('webhook-logs-empty')).toBeDefined();
+    });
+
+    rerender(
+      <WebhookLogsSection formId={1} webhookUrl="https://exemplo.com/hook" testingWebhook={false} pollIntervalMs={0} />
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId('webhook-log-item-201')).toBeDefined();
+    });
+  });
+
+  it('polls logs automatically in real time while expanded', async () => {
+    global.fetch = vi
+      .fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ logs: [], total: 0 })
+      })
+      .mockResolvedValue({
+        ok: true,
+        json: async () => ({
+          logs: [
+            { id: 301, webhook_url: 'https://exemplo.com/live', status_code: 200, success: true, created_at: '11/12/2026 23:06:00' }
+          ],
+          total: 1
+        })
+      });
+
+    render(
+      <WebhookLogsSection formId={1} webhookUrl="https://exemplo.com/live" pollIntervalMs={50} />
+    );
+
+    expect(screen.getByTestId('webhook-logs-live-pill')).toBeDefined();
+
+    await waitFor(() => {
+      expect(screen.getByTestId('webhook-log-item-301')).toBeDefined();
+    }, { timeout: 1500 });
+  });
+
+  it('filters webhook logs by success and error status via dropdown', async () => {
+    global.fetch = vi.fn().mockImplementation((url) => {
+      if (url.includes('status=success')) {
+        return Promise.resolve({
+          ok: true,
+          json: async () => ({
+            logs: [{ id: 401, webhook_url: 'https://ok.com', status_code: 200, success: true, created_at: '11/12/2026 23:10:00' }],
+            total: 1
+          })
+        });
+      }
+      if (url.includes('status=error')) {
+        return Promise.resolve({
+          ok: true,
+          json: async () => ({ logs: [], total: 0 })
+        });
+      }
+      return Promise.resolve({
+        ok: true,
+        json: async () => ({
+          logs: [
+            { id: 401, webhook_url: 'https://ok.com', status_code: 200, success: true, created_at: '11/12/2026 23:10:00' },
+            { id: 402, webhook_url: 'https://fail.com', status_code: 530, success: false, created_at: '11/12/2026 23:11:00' }
+          ],
+          total: 2
+        })
+      });
+    });
+
+    render(<WebhookLogsSection formId={1} webhookUrl="https://ok.com" pollIntervalMs={0} />);
+
+    await waitFor(() => {
+      expect(screen.getByTestId('webhook-log-item-401')).toBeDefined();
+      expect(screen.getByTestId('webhook-log-item-402')).toBeDefined();
+    });
+
+    const filterSelect = screen.getByTestId('webhook-logs-status-filter');
+    fireEvent.change(filterSelect, { target: { value: 'success' } });
+
+    await waitFor(() => {
+      expect(global.fetch).toHaveBeenCalledWith(
+        expect.stringContaining('/api/v1/forms/1/webhook/logs?limit=10&status=success'),
+        expect.any(Object)
+      );
+      expect(screen.queryByTestId('webhook-log-item-402')).toBeNull();
+    });
+
+    fireEvent.change(filterSelect, { target: { value: 'error' } });
+
+    await waitFor(() => {
+      expect(global.fetch).toHaveBeenCalledWith(
+        expect.stringContaining('/api/v1/forms/1/webhook/logs?limit=10&status=error'),
+        expect.any(Object)
+      );
+      expect(screen.getByText(/Nenhum disparo com erro registrado/i)).toBeDefined();
+    });
+  });
 });

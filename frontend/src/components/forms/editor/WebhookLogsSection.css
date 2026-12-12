@@ -65,6 +65,51 @@
   gap: 8px;
 }
 
+.webhook-logs-live-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 9px;
+  border-radius: 9999px;
+  background: #ecfdf5;
+  border: 1px solid #a7f3d0;
+  color: #047857;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.webhook-logs-live-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #10b981;
+  animation: webhookLivePulse 1.8s ease-in-out infinite;
+}
+
+@keyframes webhookLivePulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.4; transform: scale(0.85); }
+}
+
+.webhook-logs-filter-select {
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  padding: 4px 8px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #334155;
+  cursor: pointer;
+  outline: none;
+  transition: border-color 0.15s ease;
+}
+
+.webhook-logs-filter-select:hover,
+.webhook-logs-filter-select:focus {
+  border-color: #2563eb;
+  color: #0f172a;
+}
+
 .webhook-logs-refresh-btn {
   display: inline-flex;
   align-items: center;

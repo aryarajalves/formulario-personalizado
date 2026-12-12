@@ -957,6 +957,7 @@ def export_form_responses_csv(
 def get_webhook_delivery_logs(
     form_id: int,
     limit: int = 20,
+    status_filter: str = Query("all", alias="status"),
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
@@ -965,13 +966,12 @@ def get_webhook_delivery_logs(
     if not form:
         raise HTTPException(status_code=404, detail="Formulário não encontrado.")
 
-    logs = (
-        db.query(WebhookDeliveryLog)
-        .filter(WebhookDeliveryLog.form_id == form_id)
-        .order_by(WebhookDeliveryLog.created_at.desc())
-        .limit(min(limit, 50))
-        .all()
-    )
+    query = db.query(WebhookDeliveryLog).filter(WebhookDeliveryLog.form_id == form_id)
+    if status_filter == "success":
+        query = query.filter(WebhookDeliveryLog.success.is_(True))
+    elif status_filter == "error":
+        query = query.filter(WebhookDeliveryLog.success.is_(False))
+    logs = query.order_by(WebhookDeliveryLog.created_at.desc(), WebhookDeliveryLog.id.desc()).limit(min(limit, 50)).all()
 
     result = []
     for l in logs:

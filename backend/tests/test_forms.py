@@ -324,3 +324,41 @@ def test_submit_form_with_statement_disqualification():
 
     # 4. Limpeza
     client.delete(f"/api/v1/forms/{form_id}", headers=headers)
+
+
+def test_webhook_delivery_logs_status_filter():
+    """Valida filtro real no banco por status=success e status=error em /webhook/logs."""
+    from app.models.form import WebhookDeliveryLog
+
+    reset_rate_limits()
+    login_res = client.post("/api/v1/auth/login", json={
+        "email": settings.SUPERADMIN_EMAIL,
+        "password": settings.SUPERADMIN_PASSWORD
+    })
+    headers = {"Authorization": f"Bearer {login_res.json()['access_token']}"}
+
+    form_res = client.post("/api/v1/forms", json={"title": "Form Filtro Webhook"}, headers=headers)
+    assert form_res.status_code == 201
+    form_id = form_res.json()["id"]
+
+    db = TestingSessionLocal()
+    db.add(WebhookDeliveryLog(form_id=form_id, webhook_url="https://ok.test/hook", status_code=200, success=True, duration_ms=80))
+    db.add(WebhookDeliveryLog(form_id=form_id, webhook_url="https://err.test/hook", status_code=530, success=False, error_message="HTTP 530", duration_ms=95))
+    db.commit()
+    db.close()
+
+    res_all = client.get(f"/api/v1/forms/{form_id}/webhook/logs?status=all", headers=headers)
+    assert res_all.status_code == 200
+    assert res_all.json()["total"] == 2
+
+    res_ok = client.get(f"/api/v1/forms/{form_id}/webhook/logs?status=success", headers=headers)
+    assert res_ok.status_code == 200
+    assert res_ok.json()["total"] == 1
+    assert res_ok.json()["logs"][0]["success"] is True
+
+    res_err = client.get(f"/api/v1/forms/{form_id}/webhook/logs?status=error", headers=headers)
+    assert res_err.status_code == 200
+    assert res_err.json()["total"] == 1
+    assert res_err.json()["logs"][0]["success"] is False
+
+    client.delete(f"/api/v1/forms/{form_id}", headers=headers)

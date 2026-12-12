@@ -104,7 +104,7 @@ export default function IntegrationsTab({
             </div>
 
             {/* Histórico e Auditoria de Disparos de Webhook */}
-            <WebhookLogsSection formId={formId} webhookUrl={webhookUrl} />
+            <WebhookLogsSection formId={formId} webhookUrl={webhookUrl} testingWebhook={testingWebhook} />
           </div>
         </div>
 
